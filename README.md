@@ -2,102 +2,86 @@
 
 Versioned browser-side CSS and JavaScript for the Rentes Genevoises Webflow website.
 
-The first module is **RG Rich Text Tools 1.0.0**. It provides the agreed text, block and space markers in every native Webflow Rich Text element, including existing components and CMS content.
+**RG Rich Text Tools 1.1.0** supports the existing text, block, square-list and space markers in native Webflow Rich Text elements, including component props and CMS content. It adds:
+
+- An optional `[[block quote="blue"]]` modifier for native Block Quotes: RG blue text, normal font style, a thin pale-blue left border and a 1.2 line height.
+- Automatic underlines for Rich Text text links. Component buttons and Link Blocks retain their own styles.
+
+The browser module has no external runtime dependency and needs no build step. Quotes without the new modifier retain their existing design. Existing markers are compatible.
 
 ## Files
 
 | Path | Purpose |
 | --- | --- |
-| `richtext/rg-richtext.css` | Styles for generated formatting and optional square bullets |
-| `richtext/rg-richtext.js` | Rich Text marker processor, including dynamic CMS content |
+| `richtext/rg-richtext.css` | Default Rich Text link underlines and opt-in generated formatting |
+| `richtext/rg-richtext.js` | Marker processor, including dynamic CMS content |
 | `docs/richtext-editor-guide.md` | Editor syntax, examples and supported colors |
-| `webflow/head.html` | Copy this reference into Webflow's site-wide Head code |
-| `webflow/footer.html` | Copy this reference into Webflow's site-wide Footer code |
+| `webflow/head.html` | Versioned site-wide stylesheet reference |
+| `webflow/footer.html` | Versioned site-wide JavaScript reference |
+| `tests/richtext-dom.test.cjs` | Automated DOM and stylesheet regression checks |
+| `tests/richtext.html` | Self-running browser regression checks |
+| `CHANGELOG.md` | Version changes and upgrade notes |
 
-The CSS and JavaScript were extracted from the previously validated combined snippet. Their code content is unchanged. The JavaScript needs no external library or build step. The files contain no personal-account hosting URL; the two Webflow references contain the hosting address.
+## Install or update Webflow
 
-## 1. Create the repository
-
-Create a public repository under `perbalu`, named `rg-webflow-custom-code`. These settings match the prepared references below. If you choose another owner or name, update the references accordingly.
-
-## 2. Upload the files
-
-1. Extract `rg-webflow-custom-code.zip`.
-2. Upload the **contents** of the extracted `rg-webflow-custom-code` folder to the repository. The `richtext`, `docs` and `webflow` folders must be directly at the repository root.
-3. Use GitHub's **Add file → Upload files**, or the upload link shown for an empty repository, and commit the files to the default branch.
-4. Check that GitHub shows `richtext/rg-richtext.css` and `richtext/rg-richtext.js` at these exact paths. Upload the extracted files, not the ZIP archive itself.
-
-Do not include an extra enclosing folder in the repository, otherwise the prepared URLs will not match the uploaded paths.
-
-## 3. Publish version 1.0.0
-
-After both files are committed:
-
-1. Open **Releases → Draft a new release**.
-2. Choose/create the tag `1.0.0`.
-3. Target the branch containing the uploaded files, usually `main`.
-4. Set the release title to `Rich Text Tools 1.0.0`.
-5. Publish the release.
-
-The prepared jsDelivr URLs become usable after these files and this tag exist. The repository does not require a separate website deployment for this CDN route.
-
-## 4. Connect Webflow
-
-First check that these two versioned URLs return the actual CSS and JavaScript:
-
-- https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.0.0/richtext/rg-richtext.css
-- https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.0.0/richtext/rg-richtext.js
-
-In **Site settings → Custom code → Head code**, add:
+1. Commit the updated files and publish the **new release tag `1.1.0`**. Do not move or overwrite the existing `1.0.0` tag.
+2. Check that both URLs below return the version 1.1.0 files. They are available only after the new release tag exists.
+3. In **Site settings → Custom code → Head code**, replace only the existing RG Rich Text stylesheet reference with the contents of `webflow/head.html`.
+4. In **Site settings → Custom code → Footer code / Before </body>**, replace only the existing RG Rich Text script reference with the contents of `webflow/footer.html`.
+5. Update both references together, preserve the other custom code, and load the module once site-wide.
+6. Save and publish to staging. Check an ordinary text link and a native quote wrapped with the new marker before the usual production publish.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.0.0/richtext/rg-richtext.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.1.0/richtext/rg-richtext.css">
 ```
-
-In **Site settings → Custom code → Footer code / Before </body>**, add:
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.0.0/richtext/rg-richtext.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.1.0/richtext/rg-richtext.js"></script>
 ```
 
-Preserve the other existing custom code. If the old combined RG Rich Text Tools installation is present, replace that installation with the two references. Load this module once site-wide.
+If the old combined inline RG Rich Text Tools snippet is still installed, replace that installation with these external references. The Designer editing canvas does not process markers; custom code must be enabled in the preview or published site.
 
-Save and publish to staging. Add this sample as a normal paragraph in a Rich Text element or Rich Text prop and publish the content:
+## Blue quote usage
 
-```text
-Vos données restent [[text color="rg" size="20px" underline="true"]]confidentielles[[/text]].
+Use three consecutive blocks in the native editor:
+
+1. A **normal paragraph** containing `[[block quote="blue"]]`.
+2. A **native Block Quote**, created with Webflow's quote tool, containing the quote text.
+3. A **normal paragraph** containing `[[/block]]`.
+
+The modifier styles real quotes; it does not convert ordinary paragraphs into quotes. No marker is required for text-link underlines. See the [editor guide](docs/richtext-editor-guide.md) for the complete instructions.
+
+## Validate locally
+
+For the automated DOM and stylesheet checks (requires a Node.js version supported by the `jsdom` development dependency):
+
+```sh
+npm ci
+npm test
 ```
 
-On the published page, `confidentielles` should be RG blue, 20px and underlined. In the editing canvas, the markers remain visible. Use the existing prepared Rich Text components or `text-rich-text` class for the site's default typography.
+The test dependency is development-only; Webflow still loads only the two plain CSS/JavaScript files.
 
-The two Webflow references total approximately 240 characters, replacing the approximately 17.5k-character combined installation.
+For a browser check, from the repository root:
 
-## Updates
+```sh
+node --check richtext/rg-richtext.js
+python3 -m http.server 8765 --bind 127.0.0.1
+```
 
-1. Edit the relevant files and commit them.
-2. Create a new release tag, for example `1.0.1`.
-3. Update the version in the affected Webflow references.
-4. Save and publish to staging, check the change, and then use the project's usual production publishing process.
+Open `http://127.0.0.1:8765/tests/richtext.html` in a browser. The page reports its passed and failed checks and includes the real module files. It uses a small set of representative Webflow quote/link defaults so the computed-style checks cover the required overrides.
 
-jsDelivr caches exact-version files permanently. Treat a published version as fixed; publish changed content under a new version instead of moving/reusing the same tag. To roll back, restore the previous version in the affected references and publish.
+The checks exercise both new features and existing marker behavior, including malformed input, nested Rich Text instances, native link/inline-format preservation, repeated refreshes and dynamic CMS content. They do not modify Webflow or publish the site.
 
-Add future custom-code modules in their own folders, such as `forms/`. Keep their Webflow references separate so they can be updated independently.
+## Versioning and rollback
+
+jsDelivr caches exact-version files permanently. Publish changed content under a **new version tag**, never by retagging an existing version. For later releases, update the matching version in the module, guide and both Webflow references.
+
+To roll back, restore the previous CSS and JavaScript references together and publish. On staging, check `window.RGRichText.version` to confirm the loaded JavaScript version.
 
 ## Move to the client account later
 
-1. Copy the repository contents to the client's public repository, or transfer the repository when appropriate.
-2. Preserve the `richtext/` paths and make the required version tag available there.
-3. Check that the two new versioned CDN URLs return the correct files.
-4. Change the owner/repository portion of the two Webflow references.
-5. Save and publish, then check the staging page.
-
-No Rich Text content, markers, component props or processor code needs to change. The editor guide continues to apply.
-
-## Validation of this extraction
-
-- The extracted CSS and JavaScript match the content of the original style/script blocks, apart from their enclosing HTML tags and surrounding whitespace.
-- The extracted JavaScript passes Node's syntax check.
-- The original processor passed 24 local DOM tests. This extraction has not yet been uploaded to GitHub or installed through the CDN on the Webflow staging site.
+Copy or transfer the repository, keep the `richtext/` paths and publish the same version there. Verify the new CDN URLs, then change the owner/repository portion of the Webflow references and publish. The module itself contains no personal-repository hosting URL, and editor content needs no change.
 
 ## References
 

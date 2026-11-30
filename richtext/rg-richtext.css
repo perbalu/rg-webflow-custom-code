@@ -1,4 +1,18 @@
-/* These rules apply only to elements created by the shortcode processor. */
+/* Underline native Rich Text text links without restyling component buttons. */
+.w-richtext :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption) a[href]:not(:where(.w-button, .w-inline-block, .button, [role="button"])) {
+  text-decoration-line: underline;
+}
+
+/* Opt-in blue quote: keep the native text size and horizontal padding. */
+.w-richtext blockquote[data-rg-rt-quote="blue"] {
+  color: var(--_primitives---colors--rg, #004f85);
+  font-style: normal;
+  line-height: 1.2;
+  border-left: 0.125rem solid var(--_primitives---opacity--rg-border-15, rgba(0, 79, 133, 0.15));
+  padding-block: 0;
+}
+
+/* Generated text, block and spacer formatting. */
 .w-richtext [data-rg-rt-text] {
   font-size: var(--rg-rt-size, inherit);
 }

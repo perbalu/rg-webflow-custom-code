@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RG Rich Text Tools — browser regression checks</title>
+  <style>
+    :root {
+      --_primitives---colors--rg: #004f85;
+      --_primitives---colors--rg-darker: #002f50;
+      --_primitives---opacity--rg-border-15: #004f8526;
+    }
+    body { margin: 2rem; font: 1rem/1.5 Arial, sans-serif; color: #434d56; }
+    a, .text-rich-text a { text-decoration: none; }
+    blockquote {
+      border-left: 0.1875rem solid #434d56;
+      margin: 1.5rem 0;
+      padding: 0.75rem 1.25rem;
+      font-size: 1.25rem;
+      line-height: 1.5;
+    }
+    .text-rich-text blockquote { font-style: italic; }
+    #fixtures { position: absolute; left: -10000px; width: 60rem; }
+    #summary { font-weight: bold; }
+    .pass { color: #004f85; }
+    .fail { color: #c5192a; }
+    .preview { max-width: 60rem; }
+  </style>
+  <link rel="stylesheet" href="../richtext/rg-richtext.css">
+  <script defer src="../richtext/rg-richtext.js"></script>
+  <script defer src="richtext-tests.js"></script>
+</head>
+<body>
+  <h1>RG Rich Text Tools — browser checks</h1>
+  <p id="summary">Running…</p>
+  <ol id="results"></ol>
+  <h2>Visual preview: native quote</h2>
+  <div class="w-richtext text-rich-text preview">
+    <blockquote>Native quotes keep their existing grey, italic design.</blockquote>
+  </div>
+  <h2>Visual preview: blue quote and underlined text link</h2>
+  <div class="w-richtext text-rich-text preview">
+    <p>[[block quote="blue"]]</p>
+    <blockquote>Grâce à leur équipe attentionnée, j'ai trouvé la couverture parfaite pour ma famille. Je recommande vivement leurs services à tous mes proches et collègues.</blockquote>
+    <p>[[/block]]</p>
+    <p>An ordinary <a href="https://example.com">text link</a> is underlined automatically.</p>
+  </div>
+  <div id="fixtures" aria-hidden="true"></div>
+</body>
+</html>

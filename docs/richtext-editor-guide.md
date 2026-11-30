@@ -1,14 +1,14 @@
 # RG Rich Text Tools — Editor guide
 
-Version 1.0.0
+Version 1.1.0
 
 ## How it works
 
-Write your content in Webflow's normal Rich Text editor. Use its built-in tools for headings, paragraphs, bold, italic, links, images, bulleted lists and numbered lists.
+Write your content in Webflow's normal Rich Text editor. Use its built-in tools for headings, paragraphs, bold, italic, links, images, quotes, bulleted lists and numbered lists.
 
 Use the markers below for additional formatting. The markers remain visible while editing and are converted on the published site. Custom code must be enabled wherever you preview the result; the Designer editing canvas is not the formatted preview.
 
-The processor works on every native Webflow Rich Text element, including existing components and CMS content. Content without markers keeps its existing appearance. A regular text block or a plain-text prop is not a Rich Text element.
+The processor works on every native Webflow Rich Text element, including existing components and CMS content. Content without markers keeps its existing appearance, except that text links are now underlined automatically. A regular text block or a plain-text prop is not a Rich Text element.
 
 For the site's prepared typography, use the existing Text Section / Rich Text components. Designers can apply the existing `text-rich-text` class to a new standalone Rich Text element; editors do not need to use the Style panel. The script does not replace existing typography classes.
 
@@ -61,6 +61,7 @@ The text between the markers can be actual headings, paragraphs, native lists or
 | `margin-top`, `margin-right`, `margin-bottom`, `margin-left` | Outer space on one side | `margin-bottom="32px"` |
 | `padding-top`, `padding-right`, `padding-bottom`, `padding-left` | Inner space on one side | `padding-left="24px"` |
 | `list` | Optional square markers for enclosed bulleted lists | `list="square"` |
+| `quote` | Optional blue style for enclosed native Block Quotes | `quote="blue"` |
 
 One spacing value applies to all four sides. Two values mean vertical first, horizontal second. Three- and four-value shorthand are not supported in this version. An explicit side overrides the general shorthand regardless of the order in which it is written.
 
@@ -108,6 +109,32 @@ Optional mobile height:
 [[space height="2rem" height-mobile="16px"]]
 ```
 
+## 4. Style a native quote in blue
+
+1. In a normal paragraph, enter `[[block quote="blue"]]`.
+2. On the next line, create your quote using Webflow's built-in **Block Quote** tool. Keep it as a real quote, rather than a normal paragraph.
+3. After the quote, return to a normal paragraph and enter `[[/block]]`.
+
+```text
+[[block quote="blue"]]
+
+Grâce à leur équipe attentionnée, j'ai trouvé la couverture parfaite pour ma famille.
+
+[[/block]]
+```
+
+In this example, apply Webflow's Block Quote formatting to the middle text only. The opening and closing markers must remain separate normal paragraphs outside the quote.
+
+On the published site, enclosed quotes use RG blue text, normal rather than automatically italic text, a thin pale-blue left border, and a 1.2 line height. The existing quote font size, horizontal padding and outer margins are retained. Manually applied bold, italic and links are preserved. Quotation marks are not added automatically.
+
+Quotes outside this block keep their existing style. The modifier styles real quotes only; it does not turn ordinary paragraphs into quotes. One block can contain several native quotes and can also use the existing alignment or spacing settings. Do not nest it inside another `block` marker.
+
+## 5. Text links are underlined automatically
+
+Create links with Webflow's normal link tool. No marker is needed: text links in Rich Text paragraphs, headings, lists, quotes and captions receive an underline automatically, including existing content and content loaded later.
+
+The link destination, new-tab setting and native text formatting are retained. Buttons and Link Blocks in embedded components keep their own design. Links outside Rich Text elements are unaffected. `underline="false"` on a `text` marker does not remove a link's default underline.
+
 ## Color palette
 
 Palette names use the site's existing Webflow variables and follow later changes to those variables. HEX codes are fixed values. HEX codes are case-insensitive, must contain six digits, and must be one of the registered values below.
@@ -153,18 +180,18 @@ If the design palette changes, names continue to follow their variables. The dev
 
 ## Developer installation — external files
 
-The CSS and JavaScript are distributed separately in the `rg-webflow-custom-code` repository package. Their formatting behavior is unchanged from the original combined snippet.
+The CSS and JavaScript are distributed separately in the `rg-webflow-custom-code` repository. Version 1.1.0 adds the optional blue quote style and automatic text-link underlines. Existing `text`, `block`, `list="square"` and `space` syntax remains compatible.
 
 1. Upload the package contents to the public GitHub repository, with the `richtext` folder directly at the repository root.
-2. Create the first GitHub release with tag `1.0.0` after both files have been committed.
+2. Publish the updated files with a new GitHub release tag, `1.1.0`.
 3. Copy `webflow/head.html` into **Site settings → Custom code → Head code**, preserving the other existing code. It loads the stylesheet.
 4. Copy `webflow/footer.html` into **Site settings → Custom code → Footer code / Before </body>**, preserving the other existing code. It loads the JavaScript.
 5. If the old combined RG Rich Text Tools snippet was already installed, replace that one installation with these references. Load the module once site-wide.
 6. Save and publish to staging, then review the sample content there.
 
-The packaged references target `perbalu/rg-webflow-custom-code`, tag `1.0.0`, through jsDelivr. They will work after the repository files and release have been published. See the package README for the upload, versioning and migration steps.
+The references target `perbalu/rg-webflow-custom-code`, tag `1.1.0`, through jsDelivr. They become usable after that release tag exists. Update both the CSS and JavaScript references together: the new quote modifier needs both files. See the repository README for versioning and migration steps.
 
-For an update, create a new release such as `1.0.1` and update the affected Webflow references. Published exact-version files are cached by jsDelivr; do not reuse an existing version tag for changed content.
+For a later update, create a new release such as `1.1.1` and update the affected Webflow references. Published exact-version files are cached by jsDelivr; do not reuse an existing version tag for changed content. To roll back, restore the previous references and publish.
 
 When the client repository is ready, preserve the `richtext` paths and publish the required version there. Change the two Webflow URLs to the new owner/repository and publish. The module itself contains no personal-repository URL.
 
@@ -172,4 +199,6 @@ When the client repository is ready, preserve the `richtext` paths and publish t
 
 ## Local validation
 
-24 automated DOM checks passed before delivery, covering untouched native content, all marker types, px/rem values, mobile setting generation, existing links and inline formatting, malformed input, nested Rich Text instances, repeated execution, and dynamically loaded/replaced CMS content. These are DOM checks, not a claim that the code has already been installed or visually tested on the Webflow staging site.
+Run `npm ci` and `npm test` from the repository root for the automated DOM and stylesheet regression checks. They cover marker processing, blue quote styling, automatic text-link underlines, unchanged component buttons, malformed input, nested Rich Text ownership, repeated execution and dynamically loaded/replaced CMS content.
+
+The browser regression page at `tests/richtext.html` provides additional browser checks and a visual preview. Serve the repository locally and open that page. DOM checks do not replace a published-site visual check and do not imply that version 1.1.0 has already been installed on the Webflow staging site.

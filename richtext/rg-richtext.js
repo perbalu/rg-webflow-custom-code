@@ -106,6 +106,8 @@
         if (!["left", "center", "right"].includes(attrs[key])) return null;
       } else if (key === "list") {
         if (attrs[key] !== "square") return null;
+      } else if (key === "quote") {
+        if (attrs[key] !== "blue") return null;
       } else if (base === "margin" || base === "padding") {
         if (!spacingValues(attrs[key])) return null;
       } else if (/^(margin|padding)-(top|right|bottom|left)$/.test(base)) {
@@ -158,6 +160,11 @@
           list.setAttribute("data-rg-rt-square", "");
           if (!list.hasAttribute("role")) list.setAttribute("role", "list");
         }
+      });
+    }
+    if (attrs.quote === "blue") {
+      element.querySelectorAll("blockquote").forEach(function (quote) {
+        if (quote.closest(ROOT) === root) quote.setAttribute("data-rg-rt-quote", "blue");
       });
     }
   }
@@ -371,7 +378,7 @@
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  window.RGRichText = { version: "1.0.0", refresh: refresh };
+  window.RGRichText = { version: "1.1.0", refresh: refresh };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
