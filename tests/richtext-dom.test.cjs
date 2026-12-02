@@ -171,3 +171,107 @@ test("automatically processes inserted and replaced CMS Rich Text", async (t) =>
   assert.equal(inserted.querySelector("blockquote").textContent, "Replaced.");
   assert.equal(inserted.querySelectorAll("[data-rg-rt-block]").length, 1);
 });
+
+test("max-width accepts lengths and none without consuming native content", (t) => {
+  for (const value of ["60rem", "960px", "0", "none", " 30REM "]) {
+    const { window, root } = setup(t, '<p>[[block max-width="' + value + '"]]</p><h2>Title</h2><p><strong>Text</strong> <a href="/contact">link</a></p><p>[[/block]]</p>');
+    const block = root.querySelector("[data-rg-rt-max-width]");
+    assert.ok(block, value);
+    assert.equal(block.style.getPropertyValue("--rg-rt-max-width"), value.trim().toLowerCase());
+    const expectedWidth = value.trim().toLowerCase() === "none" ? "none" :
+      (parseFloat(value) * (/rem/i.test(value) ? 16 : 1)) + "px";
+    assert.equal(window.getComputedStyle(block).maxWidth, expectedWidth);
+    assert.equal(window.getComputedStyle(block).boxSizing, "border-box");
+    assert.equal(root.querySelector("h2").textContent, "Title");
+    assert.equal(root.querySelector("a").getAttribute("href"), "/contact");
+    assert.ok(root.querySelector("strong"));
+    assert.ok(!root.textContent.includes("[["));
+  }
+});
+
+test("width caps center by default while explicit horizontal margins keep priority", (t) => {
+  const { window, root } = setup(t, '<p>[[block max-width="30rem" margin-top="1rem"]]</p><p>Centered.</p><p>[[/block]]</p><p>[[block max-width="30rem" margin="1rem 2rem" margin-left="3rem"]]</p><p>Explicit margins.</p><p>[[/block]]</p>');
+  const blocks = root.querySelectorAll("[data-rg-rt-block]");
+  assert.equal(window.getComputedStyle(blocks[0]).marginLeft, "auto");
+  assert.equal(window.getComputedStyle(blocks[0]).marginRight, "auto");
+  assert.equal(window.getComputedStyle(blocks[0]).marginTop, "16px");
+  assert.equal(window.getComputedStyle(blocks[1]).marginLeft, "48px");
+  assert.equal(window.getComputedStyle(blocks[1]).marginRight, "32px");
+});
+
+test("mobile width settings are opt-in and support removing the main cap", (t) => {
+  const { root } = setup(t, '<p>[[block max-width="60rem" max-width-mobile="none"]]</p><p>Mobile full width.</p><p>[[/block]]</p><p>[[block max-width-mobile="20rem"]]</p><p>Mobile only.</p><p>[[/block]]</p>');
+  const blocks = root.querySelectorAll("[data-rg-rt-block]");
+  assert.equal(blocks[0].style.getPropertyValue("--rg-rt-max-width-mobile"), "none");
+  assert.ok(blocks[0].hasAttribute("data-rg-rt-max-width-mobile"));
+  assert.equal(blocks[1].hasAttribute("data-rg-rt-max-width"), false);
+  assert.equal(blocks[1].style.getPropertyValue("--rg-rt-max-width-mobile"), "20rem");
+});
+
+test("invalid or duplicate width settings remain literal with all content intact", (t) => {
+  const settings = [
+    'max-width="-1rem"', 'max-width="80%"', 'max-width="30em"',
+    'max-width="calc(100% - 1rem)"', 'max-width="auto"', 'max-width="Infinitypx"',
+    'max-width="60rem; color:red"', 'max-width-mobile="red"',
+    'max-width="30rem" max-width="40rem"', 'max-width-mobile-mobile="30rem"'
+  ];
+  for (const attrs of settings) {
+    const html = '<p>[[block ' + attrs + ']]</p><p><strong>Keep</strong> this.</p><p>[[/block]]</p>';
+    assert.equal(setup(t, html).root.innerHTML, html, attrs);
+  }
+  const unclosed = '<p>[[block max-width="30rem"]]</p><p>Keep this too.</p>';
+  assert.equal(setup(t, unclosed).root.innerHTML, unclosed);
+});
+
+test("unmarked and legacy blocks get no width cap", (t) => {
+  const { window, root } = setup(t, '<p id="unmarked">Plain.</p><p>[[block padding="1rem" align="center"]]</p><p>Legacy.</p><p>[[/block]]</p>');
+  const block = root.querySelector("[data-rg-rt-block]");
+  assert.equal(root.querySelector("[data-rg-rt-max-width]"), null);
+  assert.equal(root.querySelector("[data-rg-rt-max-width-mobile]"), null);
+  assert.equal(window.getComputedStyle(block).maxWidth, "none");
+  assert.equal(window.getComputedStyle(block).marginLeft, "0px");
+  assert.equal(window.getComputedStyle(block).paddingLeft, "16px");
+  assert.equal(root.querySelector("#unmarked").parentElement, root);
+});
+
+test("constrained text groups leave sibling components and their event handlers intact", (t) => {
+  const { window, root } = setup(t, '<p>[[block max-width="60rem"]]</p><h2>Before</h2><p>Text.</p><p>[[/block]]</p><section id="faq" class="section_faq1"><button>Question</button><div class="w-richtext"><p>[[block max-width-mobile="20rem"]]</p><p>Answer</p><p>[[/block]]</p></div></section><p>[[block max-width="40rem"]]</p><p>After.</p><p>[[/block]]</p>');
+  const faq = root.querySelector("#faq");
+  const button = faq.querySelector("button");
+  let clicks = 0;
+  button.addEventListener("click", () => clicks++);
+  window.RGRichText.refresh(root);
+  button.click();
+  assert.equal(clicks, 1);
+  assert.equal(faq.parentElement, root);
+  assert.equal(root.children[0].querySelector("h2").textContent, "Before");
+  assert.equal(root.children[1], faq);
+  assert.equal(root.children[2].textContent, "After.");
+  assert.equal(faq.querySelector("[data-rg-rt-max-width]"), null);
+  assert.ok(faq.querySelector("[data-rg-rt-max-width-mobile]"));
+});
+
+test("width caps coexist with quotes, lists, inline formatting and spacing", (t) => {
+  const { window, root } = setup(t, quote('[[text color="rg"]]<strong>Quote</strong>[[/text]]', ' max-width="40rem" padding="1rem" list="square"').replace("</blockquote>", "</blockquote><ul><li>Item</li></ul>"));
+  const block = root.querySelector("[data-rg-rt-max-width]");
+  assert.equal(window.getComputedStyle(block).maxWidth, "640px");
+  assert.ok(root.querySelector('blockquote[data-rg-rt-quote="blue"]'));
+  assert.ok(root.querySelector("ul[data-rg-rt-square]"));
+  assert.ok(root.querySelector("[data-rg-rt-text] strong, strong [data-rg-rt-text]"));
+  assert.equal(window.getComputedStyle(block).paddingLeft, "16px");
+});
+
+test("dynamic CMS width blocks survive refreshes and replacements without duplicate wrappers", async (t) => {
+  const { window, document, root } = setup(t, "<p>Initial.</p>");
+  if (document.readyState === "loading") await new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+  root.innerHTML = '<p>[[block max-width="60rem"]]</p><p>First.</p><p>[[/block]]</p>';
+  await waitFor(window, () => root.querySelector("[data-rg-rt-max-width]"));
+  const block = root.firstElementChild;
+  window.RGRichText.refresh(root);
+  assert.equal(root.firstElementChild, block);
+  root.innerHTML = '<p>[[block max-width="40rem" max-width-mobile="none"]]</p><p>Replacement.</p><p>[[/block]]</p>';
+  await waitFor(window, () => root.querySelector("[data-rg-rt-max-width-mobile]"));
+  assert.equal(root.querySelectorAll("[data-rg-rt-block]").length, 1);
+  assert.equal(root.firstElementChild.style.getPropertyValue("--rg-rt-max-width"), "40rem");
+  assert.equal(root.firstElementChild.textContent, "Replacement.");
+});

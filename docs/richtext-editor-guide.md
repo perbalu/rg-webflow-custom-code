@@ -1,6 +1,6 @@
 # RG Rich Text Tools — Editor guide
 
-Version 1.1.0
+Version 1.2.0
 
 ## How it works
 
@@ -37,7 +37,7 @@ Keep native bold, italic and links as usual. These elements and their link targe
 
 Do not nest one `text` marker inside another. Put all required settings on one marker, or use separate consecutive ranges. A `text` range cannot start in one paragraph and end in another. A soft line break within the same paragraph is supported.
 
-## 2. Align or space a group of content: block
+## 2. Align, space or constrain a group of content: block
 
 Put the opening marker in its own normal paragraph. Put the closing marker in a separate normal paragraph after the content. Use Enter to create these paragraphs.
 
@@ -56,6 +56,8 @@ The text between the markers can be actual headings, paragraphs, native lists or
 | Setting | Meaning | Example |
 | --- | --- | --- |
 | `align` | Text alignment | `left`, `center`, `right` |
+| `max-width` | Optional maximum block width; centers the block unless horizontal margins are explicitly set | `max-width="60rem"` |
+| `max-width-mobile` | Optional maximum width at 767 CSS pixels and below | `max-width-mobile="40rem"` or `max-width-mobile="none"` |
 | `margin` | Outer space on all sides, or vertical/horizontal space | `margin="1rem"` or `margin="16px 24px"` |
 | `padding` | Inner space on all sides, or vertical/horizontal space | `padding="1rem"` or `padding="16px 24px"` |
 | `margin-top`, `margin-right`, `margin-bottom`, `margin-left` | Outer space on one side | `margin-bottom="32px"` |
@@ -68,6 +70,46 @@ One spacing value applies to all four sides. Two values mean vertical first, hor
 Spacing accepts non-negative `px`, `rem`, or `0`. A block wraps the content; its padding and margin are additional to the normal spacing of its child paragraphs and headings. Omitted settings retain their normal appearance. Use `space` below for a simple extra vertical gap.
 
 Do not nest blocks inside other blocks. A block may contain `text` markers. The opening and closing block paragraphs must be at the same level in the editor.
+
+### A text container between full-width components
+
+Use `max-width` on each group of text that should have a width limit. It accepts a non-negative `px` or `rem` length, `0`, or `none`. Prefer rem values in this project. These are maximum widths: the block still fits a narrower parent.
+
+~~~text
+[[block max-width="60rem"]]
+
+Your heading, paragraphs, lists or images.
+
+[[/block]]
+
+Insert the native FAQ or Testimonial component here, outside both text blocks.
+
+[[block max-width="40rem"]]
+
+The next group of text.
+
+[[/block]]
+~~~
+
+The opening and closing markers must each be a separate normal paragraph. The component in this example is inserted using Webflow's component tool; the explanatory sentence is not a special marker.
+
+Blocks without the new settings keep their current width behavior. The module does not add a page-wide content limit, remove a template container or pull a component outside its parent. A designer must first prepare a full-width Post Body host for this layout; see the [template setup guide](richtext-full-width-setup.md).
+
+The maximum includes the block's own padding and border. It does not add horizontal padding automatically. Use the existing `padding` / `padding-mobile` settings when a text group needs inner space. For example, `padding="0 1.25rem"` is an illustrative gutter, not a Figma size prescription.
+
+Only the selected block is centered; `align` continues to control text alignment. Explicit horizontal `margin` values (including a shorthand that sets the left/right sides) take priority over automatic centering. Top/bottom margins alone do not prevent centering.
+
+The main maximum applies at every viewport. `max-width-mobile` overrides it only at 767 CSS pixels and below; `none` removes that cap on mobile. A mobile-only setting leaves desktop width unchanged.
+
+~~~text
+[[block max-width="60rem" max-width-mobile="none" padding-mobile="0 1.25rem"]]
+
+Responsive text group.
+
+[[/block]]
+~~~
+
+Close the text block before inserting a full-width component, and open a new block after it if needed. A component deliberately placed inside a constrained block is constrained with that block.
 
 ### Optional mobile overrides
 
@@ -171,6 +213,7 @@ If the design palette changes, names continue to follow their variables. The dev
 - Use lowercase marker and setting names, with double quotes around values. Straight quotes are recommended; copied typographic double quotes are also recognized.
 - Decimal values use a period: `1.25rem`.
 - Only `px`, `rem`, and unitless `0` are supported for lengths. Negative values, percentages, `em`, `calc()` and arbitrary CSS are not accepted.
+- The `max-width` and `max-width-mobile` settings also accept the keyword `none` to remove a cap.
 - Keep the marker characters themselves in plain text when possible.
 - The `text` opening and closing markers belong to the same text element. The `block` opening and closing markers belong to separate normal paragraphs.
 - Only `text` and `block` have closing markers. `space` does not.
