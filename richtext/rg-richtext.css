@@ -22,6 +22,13 @@
   margin: var(--rg-rt-mt, 0) var(--rg-rt-mr, 0) var(--rg-rt-mb, 0) var(--rg-rt-ml, 0);
   padding: var(--rg-rt-pt, 0) var(--rg-rt-pr, 0) var(--rg-rt-pb, 0) var(--rg-rt-pl, 0);
 }
+/* A width cap is opt-in. Explicit horizontal spacing takes priority over centering. */
+.w-richtext [data-rg-rt-max-width] {
+  box-sizing: border-box;
+  max-width: var(--rg-rt-max-width);
+  margin-left: var(--rg-rt-ml, auto);
+  margin-right: var(--rg-rt-mr, auto);
+}
 .w-richtext [data-rg-rt-align] :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption) {
   text-align: inherit;
 }
@@ -66,6 +73,15 @@
     text-align: var(--rg-rt-align-mobile, var(--rg-rt-align, inherit));
     margin: var(--rg-rt-mt-mobile, var(--rg-rt-mt, 0)) var(--rg-rt-mr-mobile, var(--rg-rt-mr, 0)) var(--rg-rt-mb-mobile, var(--rg-rt-mb, 0)) var(--rg-rt-ml-mobile, var(--rg-rt-ml, 0));
     padding: var(--rg-rt-pt-mobile, var(--rg-rt-pt, 0)) var(--rg-rt-pr-mobile, var(--rg-rt-pr, 0)) var(--rg-rt-pb-mobile, var(--rg-rt-pb, 0)) var(--rg-rt-pl-mobile, var(--rg-rt-pl, 0));
+  }
+  .w-richtext :is([data-rg-rt-max-width], [data-rg-rt-max-width-mobile]) {
+    box-sizing: border-box;
+    margin-left: var(--rg-rt-ml-mobile, var(--rg-rt-ml, auto));
+    margin-right: var(--rg-rt-mr-mobile, var(--rg-rt-mr, auto));
+  }
+  /* Match the block's own opt-in attribute, so nested Rich Text cannot inherit a cap. */
+  .w-richtext [data-rg-rt-max-width-mobile] {
+    max-width: var(--rg-rt-max-width-mobile);
   }
   .w-richtext [data-rg-rt-align-mobile] :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption) {
     text-align: inherit;

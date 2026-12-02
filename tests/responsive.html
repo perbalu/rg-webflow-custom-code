@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RG Rich Text — responsive regression checks</title>
+  <style>
+    body { font: 1rem/1.5 Arial, sans-serif; color: #434d56; margin: 1rem; }
+    iframe { display: block; border: 1px solid #ccdce7; height: 55rem; margin-block: 1rem 2rem; }
+    .pass { color: #004f85; }
+    .fail { color: #c5192a; }
+  </style>
+</head>
+<body>
+  <h1>RG Rich Text — desktop and mobile checks</h1>
+  <p id="summary">Running…</p>
+  <ol id="results"></ol>
+  <h2>Mobile Portrait — 375px</h2>
+  <iframe title="Mobile Portrait checks" width="375" src="richtext.html"></iframe>
+  <h2>Desktop — 1280px</h2>
+  <iframe title="Desktop checks" width="1280" src="richtext.html"></iframe>
+  <script>
+    (function () {
+      var deadline = Date.now() + 15000;
+      var timer = setInterval(function () {
+        var frames = Array.from(document.querySelectorAll("iframe"));
+        var results = frames.map(function (frame) {
+          var doc = frame.contentDocument;
+          return {
+            viewport: frame.width,
+            status: doc && doc.documentElement.getAttribute("data-tests-status"),
+            summary: doc && doc.getElementById("summary") && doc.getElementById("summary").textContent,
+            failures: Array.from(doc ? doc.querySelectorAll(".fail") : []).map(function (item) { return item.textContent; })
+          };
+        });
+        if (!results.every(function (result) { return result.status; }) && Date.now() < deadline) return;
+        clearInterval(timer);
+        window.RichTextResponsiveResults = results;
+        var passed = results.every(function (result) { return result.status === "passed"; });
+        document.documentElement.setAttribute("data-tests-status", passed ? "passed" : "failed");
+        var summary = document.getElementById("summary");
+        summary.className = passed ? "pass" : "fail";
+        summary.textContent = passed ? "Both viewports passed." : "One or more viewport checks failed.";
+        results.forEach(function (result) {
+          var item = document.createElement("li");
+          item.textContent = result.viewport + "px: " + (result.summary || "Timed out");
+          document.getElementById("results").appendChild(item);
+        });
+      }, 50);
+    })();
+  </script>
+</body>
+</html>

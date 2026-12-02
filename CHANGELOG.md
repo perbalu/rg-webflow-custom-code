@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — prepared 2026-12-02
+
+- Add opt-in `max-width` and `max-width-mobile` block settings, accepting non-negative px/rem lengths, zero and `none`.
+- Center capped groups by default; preserve explicit horizontal margin settings and existing text alignment. Include padding/border inside the cap.
+- Leave legacy blocks and native components outside marked groups at their existing widths; do not make a viewport breakout or change template containers automatically.
+- Preserve the existing 767px mobile breakpoint, validation, dynamic CMS processing and formatting features.
+- Add 8 DOM regression checks and responsive browser layout checks, plus editor and local template migration instructions.
+- Prepare paired CSS/JS references for a new 1.2.0 tag. This release has not been published by this preparation work.
+
 ## 1.1.0 — 2026-11-30
 
 - Add `quote="blue"` to the existing `block` marker. Enclosed native Block Quotes receive RG blue text, a normal font style, a 0.125rem RG-blue 15% left border, no vertical padding, and a 1.2 line height. Existing font sizes, horizontal padding and outer margins are retained.

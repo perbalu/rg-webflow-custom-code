@@ -235,6 +235,68 @@
       }
     });
 
+    await test("Width caps center text groups and include padding without mobile overflow", function () {
+      var element = root('<p>[[block max-width="30rem" padding="1rem 2rem"]]</p><h2>Title</h2><p>Text.</p><p>[[/block]]</p>');
+      element.style.width = "min(60rem, 100vw)";
+      var block = element.querySelector("[data-rg-rt-max-width]");
+      var parent = element.getBoundingClientRect();
+      var rect = block.getBoundingClientRect();
+      check(Math.abs(rect.width - Math.min(480, parent.width)) < 1, "Width must cap at 30rem and fit its parent");
+      check(Math.abs((rect.left - parent.left) - (parent.width - rect.width) / 2) < 1, "Block must be centered");
+      equal(getComputedStyle(block).boxSizing, "border-box", "Padding is inside the width cap");
+      equal(getComputedStyle(block).paddingLeft, "32px", "Existing padding works with max-width");
+    });
+
+    await test("A mobile-only cap applies only below the existing breakpoint", function () {
+      var element = root('<p>[[block max-width-mobile="15rem"]]</p><p>Mobile-only cap.</p><p>[[/block]]</p>');
+      element.style.width = "min(60rem, 100vw)";
+      var mobile = matchMedia("(max-width: 767px)").matches;
+      var block = element.querySelector("[data-rg-rt-max-width-mobile]");
+      var expected = mobile ? Math.min(240, element.getBoundingClientRect().width) : element.getBoundingClientRect().width;
+      check(Math.abs(block.getBoundingClientRect().width - expected) < 1, "Mobile-only width must respect the viewport");
+      check(!block.hasAttribute("data-rg-rt-max-width"), "No main width attribute should be added");
+    });
+
+    await test("Mobile width overrides and none can widen or remove the main cap", function () {
+      var mobile = matchMedia("(max-width: 767px)").matches;
+      ["30rem", "none"].forEach(function (value) {
+        var element = root('<p>[[block max-width="20rem" max-width-mobile="' + value + '"]]</p><p>Responsive cap.</p><p>[[/block]]</p>');
+        element.style.width = "min(60rem, 100vw)";
+        var width = element.querySelector("[data-rg-rt-block]").getBoundingClientRect().width;
+        var expected = mobile ? Math.min(value === "none" ? Infinity : 480, element.getBoundingClientRect().width) : 320;
+        check(Math.abs(width - expected) < 1, "Main and mobile width must resolve independently");
+      });
+    });
+
+    await test("Explicit horizontal margins override automatic centering", function () {
+      var element = root('<p>[[block max-width="15rem" margin-left="2rem" margin-right="1rem" margin-left-mobile="1rem"]]</p><p>Explicit margins.</p><p>[[/block]]</p>');
+      element.style.width = "min(60rem, 100vw)";
+      var style = getComputedStyle(element.firstElementChild);
+      equal(style.marginLeft, matchMedia("(max-width: 767px)").matches ? "16px" : "32px", "Explicit responsive left margin");
+      equal(style.marginRight, "16px", "Explicit right margin");
+    });
+
+    await test("Full-width sibling sections keep their original elements and handlers", function () {
+      var element = root('<p>[[block max-width="30rem"]]</p><p>Before.</p><p>[[/block]]</p><section class="section_faq1"><button>Question</button><div class="w-richtext"><p>[[block padding="1rem"]]</p><p>Answer</p><p>[[/block]]</p></div></section><p>[[block max-width="20rem"]]</p><p>After.</p><p>[[/block]]</p>');
+      element.style.width = "min(60rem, 100vw)";
+      var section = element.querySelector("section");
+      var button = section.querySelector("button");
+      var clicks = 0;
+      button.addEventListener("click", function () { clicks++; });
+      window.RGRichText.refresh(element);
+      button.click();
+      equal(clicks, 1, "Component event handler");
+      equal(section.parentElement, element, "Component stays outside text containers");
+      check(Math.abs(section.getBoundingClientRect().width - element.getBoundingClientRect().width) < 1, "Component background must span the full parent");
+      equal(getComputedStyle(section.querySelector("[data-rg-rt-block]")).maxWidth, "none", "Nested legacy block gets no cap");
+    });
+
+    await test("Parent mobile width settings do not leak into nested Rich Text blocks", function () {
+      var element = root('<p>[[block max-width="40rem" max-width-mobile="30rem"]]</p><div class="w-richtext"><p>[[block max-width="15rem"]]</p><p>Nested.</p><p>[[/block]]</p></div><p>[[/block]]</p>');
+      var nested = element.querySelector(".w-richtext").querySelector("[data-rg-rt-block]");
+      equal(getComputedStyle(nested).maxWidth, "240px", "Nested block must keep its own main cap on both viewports");
+    });
+
     var failed = results.filter(function (result) { return !result.passed; });
     var summary = document.getElementById("summary");
     summary.textContent = (results.length - failed.length) + "/" + results.length + " checks passed — " + innerWidth + "px viewport";

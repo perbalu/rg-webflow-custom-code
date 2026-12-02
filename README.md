@@ -2,8 +2,9 @@
 
 Versioned browser-side CSS and JavaScript for the Rentes Genevoises Webflow website.
 
-**RG Rich Text Tools 1.1.0** supports the existing text, block, square-list and space markers in native Webflow Rich Text elements, including component props and CMS content. It adds:
+**RG Rich Text Tools 1.2.0** supports the existing text, block, square-list and space markers in native Webflow Rich Text elements, including component props and CMS content. It supports:
 
+- Optional `max-width` and `max-width-mobile` settings on `block` markers for centered text groups between full-width CMS components.
 - An optional `[[block quote="blue"]]` modifier for native Block Quotes: RG blue text, normal font style, a thin pale-blue left border and a 1.2 line height.
 - Automatic underlines for Rich Text text links. Component buttons and Link Blocks retain their own styles.
 
@@ -24,22 +25,28 @@ The browser module has no external runtime dependency and needs no build step. Q
 
 ## Install or update Webflow
 
-1. Commit the updated files and publish the **new release tag `1.1.0`**. Do not move or overwrite the existing `1.0.0` tag.
-2. Check that both URLs below return the version 1.1.0 files. They are available only after the new release tag exists.
+1. Commit the updated files and publish the **new release tag `1.2.0`**. Do not move or overwrite the existing `1.0.0` or `1.1.0` tags.
+2. Check that both URLs below return the version 1.2.0 files. They are available only after the new release tag exists.
 3. In **Site settings → Custom code → Head code**, replace only the existing RG Rich Text stylesheet reference with the contents of `webflow/head.html`.
 4. In **Site settings → Custom code → Footer code / Before </body>**, replace only the existing RG Rich Text script reference with the contents of `webflow/footer.html`.
 5. Update both references together, preserve the other custom code, and load the module once site-wide.
 6. Save and publish to staging. Check an ordinary text link and a native quote wrapped with the new marker before the usual production publish.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.1.0/richtext/rg-richtext.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.2.0/richtext/rg-richtext.css">
 ```
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.1.0/richtext/rg-richtext.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.2.0/richtext/rg-richtext.js"></script>
 ```
 
 If the old combined inline RG Rich Text Tools snippet is still installed, replace that installation with these external references. The Designer editing canvas does not process markers; custom code must be enabled in the preview or published site.
+
+## Width-limited text groups
+
+Use `[[block max-width="60rem"]]` and a separate `[[/block]]` paragraph around the selected group. Leave full-width FAQ/Testimonial components outside those markers. A `max-width-mobile` override is optional; horizontal margins explicitly set by an editor override automatic centering.
+
+The script does not remove template containers. See the [full-width Post Body setup](docs/richtext-full-width-setup.md) for the observed template structure, local Designer change, rollout order and compatibility details. The `60rem` value is a syntax example, not a Figma prescription.
 
 ## Blue quote usage
 
@@ -69,15 +76,15 @@ node --check richtext/rg-richtext.js
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8765/tests/richtext.html` in a browser. The page reports its passed and failed checks and includes the real module files. It uses a small set of representative Webflow quote/link defaults so the computed-style checks cover the required overrides.
+Open `http://127.0.0.1:8765/tests/responsive.html` in a browser to run the suite at both 375px and 1280px. The single-viewport page is `tests/richtext.html`. The page reports its passed and failed checks and includes the real module files. It uses a small set of representative Webflow quote/link defaults so the computed-style checks cover the required overrides.
 
-The checks exercise both new features and existing marker behavior, including malformed input, nested Rich Text instances, native link/inline-format preservation, repeated refreshes and dynamic CMS content. They do not modify Webflow or publish the site.
+The checks exercise width caps and existing marker behavior, including malformed input, nested Rich Text instances, native link/inline-format preservation, repeated refreshes and dynamic CMS content. They do not modify Webflow or publish the site. See the setup guide for the distinction between the passed DOM tests and the pending browser/staging checks.
 
 ## Versioning and rollback
 
 jsDelivr caches exact-version files permanently. Publish changed content under a **new version tag**, never by retagging an existing version. For later releases, update the matching version in the module, guide and both Webflow references.
 
-To roll back, restore the previous CSS and JavaScript references together and publish. On staging, check `window.RGRichText.version` to confirm the loaded JavaScript version.
+To roll back, remove the new width settings from CMS markers or restore the previous content, then restore the previous CSS and JavaScript references together and publish. Restore the former template wrapper too if reverting the full-width article migration. On staging, check `window.RGRichText.version` to confirm the loaded JavaScript version.
 
 ## Move to the client account later
 

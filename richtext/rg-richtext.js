@@ -51,6 +51,10 @@
     return Number.isFinite(parseFloat(value)) ? value : null;
   }
 
+  function maxWidthValue(value) {
+    return value.trim().toLowerCase() === "none" ? "none" : lengthValue(value);
+  }
+
   function colorValue(value) {
     value = value.trim().toLowerCase();
     if (own(palette, value)) {
@@ -104,6 +108,8 @@
       var base = key.replace(/-mobile$/, "");
       if (base === "align") {
         if (!["left", "center", "right"].includes(attrs[key])) return null;
+      } else if (base === "max-width") {
+        if (maxWidthValue(attrs[key]) === null) return null;
       } else if (key === "list") {
         if (attrs[key] !== "square") return null;
       } else if (key === "quote") {
@@ -148,6 +154,12 @@
     element.setAttribute("data-rg-rt-block", "");
     applySpacing(element, attrs, false);
     applySpacing(element, attrs, true);
+    ["max-width", "max-width-mobile"].forEach(function (key) {
+      if (own(attrs, key)) {
+        element.style.setProperty("--rg-rt-" + key, maxWidthValue(attrs[key]));
+        element.setAttribute("data-rg-rt-" + key, "");
+      }
+    });
     ["align", "align-mobile"].forEach(function (key) {
       if (own(attrs, key)) {
         element.style.setProperty("--rg-rt-" + key, attrs[key]);
@@ -378,7 +390,7 @@
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  window.RGRichText = { version: "1.1.0", refresh: refresh };
+  window.RGRichText = { version: "1.2.0", refresh: refresh };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
