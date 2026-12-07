@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 — prepared 2026-12-07
+
+- Extract the six published site Footer controllers into focused breadcrumb, video and form modules; preserve their executable bodies and existing opt-in selectors.
+- Move the existing telephone theme, calendar indicator and autofill CSS to `forms/rg-forms.css`, preserving rule order and values.
+- Replace the 1236-line global Footer block with 27 lines of documented, ordered deferred references; prepare a 30-line Head block.
+- Retain the small font-rendering rule inline, existing Finsweet/Embedly loaders and telephone stylesheet ID/version.
+- Add English module contracts, complete source snapshots, migration and rollback instructions, and site-code DOM/loading regression checks.
+- Keep Rich Text code and its paired references at 1.2.0; component-level Code Embeds remain in Designer.
+- The 1.3.0 asset references require a new release tag. The tag and Webflow replacement are separate rollout steps.
+
 ## 1.2.0 — prepared 2026-12-02
 
 - Add opt-in `max-width` and `max-width-mobile` block settings, accepting non-negative px/rem lengths, zero and `none`.

@@ -48,7 +48,7 @@ Insert the native FAQ/Testimonial component **after the closing paragraph**, the
 ## Release and Webflow rollout
 
 1. Apply the prepared package to a working branch in perbalu/rg-webflow-custom-code, review and merge it, then publish the **new 1.2.0 tag**. Keep the existing 1.1.0 and 1.0.0 tags unchanged.
-2. Verify both 1.2.0 CDN files exist, then replace only the RG Rich Text references in **Site settings → Custom code**, using webflow/head.html and webflow/footer.html.
+2. Verify both 1.2.0 CDN files exist, then replace only the RG Rich Text references in **Site settings → Custom code**, using the matching Rich Text stylesheet/script URLs. The current `webflow/head.html` and `webflow/footer.html` files contain the full global site migration; do not copy them for a Rich Text-only update.
 3. Save both references together. Prepare the article groups and the local template host change above, then publish to **staging**.
 4. Check a constrained text group, a full-width FAQ/Testimonial section, its interactions and existing link/quote formatting on Desktop and Mobile Portrait.
 5. Complete production rollout only after the staging result is accepted.

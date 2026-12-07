@@ -1,1 +1,30 @@
+<!-- RG site Head code — complete replacement for the audited site settings.
+     New RG assets require release tag 1.3.0. Keep the existing Rich Text 1.2.0 pair.
+     Installation, dependency order and rollback: docs/site-custom-code-migration.md. -->
+
+<!-- Keep this small rendering rule inline so it is available for the first paint. -->
+<style>
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -o-font-smoothing: antialiased;
+  }
+</style>
+
+<!-- Finsweet Attributes v2: preserve the existing asynchronous module loader and
+     the List, Select Custom and Social Share feature attributes. Load once. -->
+<script async type="module" src="https://cdn.jsdelivr.net/npm/@finsweet/attributes@2/attributes.js" fs-list fs-selectcustom fs-socialshare></script>
+
+<!-- Embedly Player.js supplies window.playerjs for the native video poster module.
+     Keep it before the site Footer modules, as in the previous installation. -->
+<script src="https://cdn.embed.ly/player-0.0.11.min.js"></script>
+
+<!-- Telephone library base CSS. rg-phone.js waits for this exact element ID.
+     Keep its existing version and load the RG form theme after it. -->
+<link id="rg-phone-library-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.7/dist/css/intlTelInput.css">
+
+<!-- Existing telephone theme, calendar icon and autofill colors; no style redesign. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.3.0/forms/rg-forms.css">
+
+<!-- Rich Text is already external. Keep CSS and JavaScript on the existing 1.2.0 pair. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.2.0/richtext/rg-richtext.css">
