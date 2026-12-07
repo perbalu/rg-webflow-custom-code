@@ -227,8 +227,8 @@ The CSS and JavaScript are distributed separately in the `rg-webflow-custom-code
 
 1. Upload the package contents to the public GitHub repository, with the `richtext` folder directly at the repository root.
 2. Publish the updated files with a new GitHub release tag, `1.1.0`.
-3. Copy `webflow/head.html` into **Site settings → Custom code → Head code**, preserving the other existing code. It loads the stylesheet.
-4. Copy `webflow/footer.html` into **Site settings → Custom code → Footer code / Before </body>**, preserving the other existing code. It loads the JavaScript.
+3. For a Rich Text-only update, replace only the existing `richtext/rg-richtext.css` CDN reference in **Site settings → Custom code → Head code**, preserving other code. The current Rich Text version is 1.2.0.
+4. Replace only the matching `richtext/rg-richtext.js` reference in **Site settings → Custom code → Footer code / Before </body>**. Keep the paired CSS/JS versions equal. `webflow/head.html` and `webflow/footer.html` now contain the full site configuration; use `docs/site-custom-code-migration.md` when replacing the whole blocks.
 5. If the old combined RG Rich Text Tools snippet was already installed, replace that one installation with these references. Load the module once site-wide.
 6. Save and publish to staging, then review the sample content there.
 

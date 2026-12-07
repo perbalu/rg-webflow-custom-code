@@ -2,45 +2,52 @@
 
 Versioned browser-side CSS and JavaScript for the Rentes Genevoises Webflow website.
 
-**RG Rich Text Tools 1.2.0** supports the existing text, block, square-list and space markers in native Webflow Rich Text elements, including component props and CMS content. It supports:
+**Site modules 1.3.0** extract the existing global Head/Footer code into six focused
+JavaScript files and one form stylesheet. Script bodies, styles, native Webflow
+submission behavior and vendor versions are preserved. The replacement Webflow
+snippets document the dependency order in English.
 
-- Optional `max-width` and `max-width-mobile` settings on `block` markers for centered text groups between full-width CMS components.
-- An optional `[[block quote="blue"]]` modifier for native Block Quotes: RG blue text, normal font style, a thin pale-blue left border and a 1.2 line height.
-- Automatic underlines for Rich Text text links. Component buttons and Link Blocks retain their own styles.
+**RG Rich Text Tools remains at 1.2.0.** Its source files and paired CDN references
+are unchanged by the site-code extraction. Existing text, block, square-list,
+space, blue-quote and width markers remain compatible.
 
-The browser module has no external runtime dependency and needs no build step. Quotes without the new modifier retain their existing design. Existing markers are compatible.
+All browser files are plain CSS/classic JavaScript. There is no build step or new
+runtime dependency; npm installs development-only test tools.
 
 ## Files
 
 | Path | Purpose |
 | --- | --- |
-| `richtext/rg-richtext.css` | Default Rich Text link underlines and opt-in generated formatting |
-| `richtext/rg-richtext.js` | Marker processor, including dynamic CMS content |
-| `docs/richtext-editor-guide.md` | Editor syntax, examples and supported colors |
-| `webflow/head.html` | Versioned site-wide stylesheet reference |
-| `webflow/footer.html` | Versioned site-wide JavaScript reference |
-| `tests/richtext-dom.test.cjs` | Automated DOM and stylesheet regression checks |
-| `tests/richtext.html` | Self-running browser regression checks |
+| `navigation/rg-breadcrumbs.js` | Split Header parent-folder trail and root-page hiding; preserves the Blog exception |
+| `media/rg-video.js` | Authored posters controlling native Webflow/Embedly video players |
+| `forms/rg-validation.js` | Native form constraints, authored feedback, Finsweet select states and success scrolling |
+| `forms/rg-phone.js` | Opt-in telephone enhancement; lazy-loads the existing version-pinned library |
+| `forms/rg-countries.js` | French native country options with their original data license |
+| `forms/rg-placeholders.js` | Editor-authored native input/select placeholder text |
+| `forms/rg-forms.css` | Existing telephone theme, date-picker indicator and autofill rules |
+| `richtext/rg-richtext.css` / `.js` | Existing Rich Text 1.2.0 installation |
+| `webflow/head.html` / `footer.html` | Complete replacements for the audited global site settings |
+| `webflow/rollback/head.html` / `footer.html` | Exact published Head/Footer snapshots from before extraction |
+| `docs/site-custom-code-migration.md` | Scope, source provenance, release, staging checks and rollback |
+| `docs/richtext-editor-guide.md` | Rich Text syntax and editor examples |
+| `tests/*.test.cjs` | Automated Rich Text and site-code regression checks |
 | `CHANGELOG.md` | Version changes and upgrade notes |
 
 ## Install or update Webflow
 
-1. Commit the updated files and publish the **new release tag `1.2.0`**. Do not move or overwrite the existing `1.0.0` or `1.1.0` tags.
-2. Check that both URLs below return the version 1.2.0 files. They are available only after the new release tag exists.
-3. In **Site settings → Custom code → Head code**, replace only the existing RG Rich Text stylesheet reference with the contents of `webflow/head.html`.
-4. In **Site settings → Custom code → Footer code / Before </body>**, replace only the existing RG Rich Text script reference with the contents of `webflow/footer.html`.
-5. Update both references together, preserve the other custom code, and load the module once site-wide.
-6. Save and publish to staging. Check an ordinary text link and a native quote wrapped with the new marker before the usual production publish.
+Follow the [site-code migration guide](docs/site-custom-code-migration.md).
+`webflow/head.html` and `webflow/footer.html` now contain the **whole audited site
+configuration**, not just the Rich Text references. Replace the old global blocks;
+do not append the new references beside the old inline controllers.
 
-```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.2.0/richtext/rg-richtext.css">
-```
+The new assets use the proposed **1.3.0** tag. They must be committed, reviewed and
+released before those references can be copied into Webflow. Preserve existing
+tags and confirm all CDN URLs load before the staging publish. This preparation
+work does not modify or publish the Webflow site.
 
-```html
-<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.2.0/richtext/rg-richtext.js"></script>
-```
-
-If the old combined inline RG Rich Text Tools snippet is still installed, replace that installation with these external references. The Designer editing canvas does not process markers; custom code must be enabled in the preview or published site.
+For a Rich Text-only update, change only its paired CSS/JS references and use the
+existing [Rich Text editor guide](docs/richtext-editor-guide.md). The global migration
+continues to load both at **1.2.0**.
 
 ## Width-limited text groups
 
@@ -78,9 +85,11 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Open `http://127.0.0.1:8765/tests/responsive.html` in a browser to run the suite at both 375px and 1280px. The single-viewport page is `tests/richtext.html`. The page reports its passed and failed checks and includes the real module files. It uses a small set of representative Webflow quote/link defaults so the computed-style checks cover the required overrides.
 
-The checks exercise width caps and existing marker behavior, including malformed input, nested Rich Text instances, native link/inline-format preservation, repeated refreshes and dynamic CMS content. They do not modify Webflow or publish the site. See the setup guide for the distinction between the passed DOM tests and the pending browser/staging checks.
+The Rich Text checks exercise width caps and existing marker behavior, including malformed input, nested Rich Text instances, native link/inline-format preservation, repeated refreshes and dynamic CMS content. They do not modify Webflow or publish the site. See the setup guide for the distinction between the passed DOM tests and the pending browser/staging checks.
 
 ## Versioning and rollback
+
+For the global site modules, use the complete snapshot rollback in the [migration guide](docs/site-custom-code-migration.md). Rich Text rollback is described below.
 
 jsDelivr caches exact-version files permanently. Publish changed content under a **new version tag**, never by retagging an existing version. For later releases, update the matching version in the module, guide and both Webflow references.
 
@@ -88,7 +97,7 @@ To roll back, remove the new width settings from CMS markers or restore the prev
 
 ## Move to the client account later
 
-Copy or transfer the repository, keep the `richtext/` paths and publish the same version there. Verify the new CDN URLs, then change the owner/repository portion of the Webflow references and publish. The module itself contains no personal-repository hosting URL, and editor content needs no change.
+Copy or transfer the repository, keep all module paths and publish the same release tags there. Verify the new CDN URLs, then change the owner/repository portion of the Webflow references and publish. The module itself contains no personal-repository hosting URL, and editor content needs no change.
 
 ## References
 

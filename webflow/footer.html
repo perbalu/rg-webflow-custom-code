@@ -1,1 +1,27 @@
+<!-- RG site Footer code — complete replacement for the audited site settings.
+     New RG assets require release tag 1.3.0; publish and verify that tag first.
+     Deferred classic scripts download without blocking HTML parsing and execute
+     in this order before DOMContentLoaded. Keep them after Webflow's own runtime.
+     Do not add async: the form controllers have an intentional initialization order.
+     Installation and rollback: docs/site-custom-code-migration.md. -->
+
+<!-- Build parent-folder breadcrumbs; keep the dedicated Blog implementation. -->
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.3.0/navigation/rg-breadcrumbs.js"></script>
+
+<!-- Connect authored video posters to the native player initialized by Webflow. -->
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.3.0/media/rg-video.js"></script>
+
+<!-- Register native constraints, authored error UI and success-state observation first. -->
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.3.0/forms/rg-validation.js"></script>
+
+<!-- Enhance opted-in telephone fields; load its vendor JavaScript only on demand. -->
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.3.0/forms/rg-phone.js"></script>
+
+<!-- Populate opted-in native country selects, preserving their empty placeholder. -->
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.3.0/forms/rg-countries.js"></script>
+
+<!-- Apply editor-supplied placeholder text after country options are populated. -->
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.3.0/forms/rg-placeholders.js"></script>
+
+<!-- Existing Rich Text installation; keep this paired with Head CSS version 1.2.0. -->
 <script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.2.0/richtext/rg-richtext.js"></script>

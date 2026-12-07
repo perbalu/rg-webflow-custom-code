@@ -1,0 +1,1236 @@
+<!-- RG Split Header — dynamic breadcrumbs -->
+<script>
+  (() => {
+    // Central parent-folder labels and their published landing pages.
+    // Add an entry here when a new parent folder is introduced.
+    // Use href: null when a folder does not have a landing page.
+    const routes = {
+      '/vos-besoins': {
+        label: 'Vos besoins',
+        href: '/vos-besoins',
+      },
+      '/nos-solutions': {
+        label: 'Nos solutions',
+        href: '/nos-solutions',
+      },
+      '/medias': {
+        label: 'Médias',
+        href: null,
+      },
+      '/medias/ere-magazine': {
+        label: 'Ère magazine',
+        href: '/medias/ere-magazine',
+      },
+    };
+
+    function fallbackLabel(segment) {
+      let label = segment;
+      try {
+        label = decodeURIComponent(segment);
+      } catch (_) {
+        // Keep a malformed URL segment readable without stopping the script.
+      }
+      label = label.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    }
+
+    function removeClonedIds(element) {
+      element.removeAttribute('id');
+      element.querySelectorAll('[id]').forEach((child) => {
+        child.removeAttribute('id');
+      });
+      return element;
+    }
+
+    function initBreadcrumbs() {
+      const segments = window.location.pathname.split('/').filter(Boolean);
+      const parents = segments.slice(0, -1);
+
+      document.querySelectorAll('.split-header_breadcrumb').forEach((wrapper) => {
+        const linkTemplate = wrapper.querySelector('.split-header_breadcrumb-link');
+
+        // Preserve the separate Blog breadcrumb behavior and its explicit links.
+        if (wrapper.closest('[data-blog-breadcrumb="true"]') || (linkTemplate && linkTemplate.closest('[data-blog-breadcrumb="true"]'))) {
+          return;
+        }
+        if (wrapper.dataset.rgBreadcrumbReady === 'true') return;
+
+        // Top-level pages have no parent folder. Hide the entire breadcrumb.
+        if (parents.length === 0) {
+          wrapper.hidden = true;
+          wrapper.style.display = 'none';
+          wrapper.dataset.rgBreadcrumbReady = 'true';
+          return;
+        }
+
+        const separatorTemplate = wrapper.querySelector('.split-header_breadcrumb-icon');
+        const current = wrapper.querySelector('.split-header_breadcrumb-current');
+        if (!linkTemplate || !separatorTemplate || !current) return;
+
+        // Keep Webflow's native immediate-parent name and current-page binding.
+        const nativeParentLabel = linkTemplate.textContent.trim();
+        const fragment = document.createDocumentFragment();
+
+        parents.forEach((segment, index) => {
+          const path = '/' + parents.slice(0, index + 1).join('/');
+          const route = Object.prototype.hasOwnProperty.call(routes, path) ? routes[path] : null;
+          const isImmediateParent = index === parents.length - 1;
+          const label = (isImmediateParent && nativeParentLabel) || (route && route.label) || fallbackLabel(segment);
+
+          // Only explicitly configured, internal landing pages become links.
+          // Unlisted folders stay readable as text until their route is added.
+          const href = route && typeof route.href === 'string' && route.href.startsWith('/') && !route.href.startsWith('//') ? route.href : null;
+
+          let parent;
+          if (href) {
+            parent = removeClonedIds(linkTemplate.cloneNode(true));
+            parent.setAttribute('href', href);
+            parent.removeAttribute('aria-current');
+          } else {
+            parent = document.createElement('span');
+            parent.className = linkTemplate.className;
+            const inlineStyle = linkTemplate.getAttribute('style');
+            if (inlineStyle) parent.setAttribute('style', inlineStyle);
+          }
+          parent.classList.remove('w--current');
+          parent.textContent = label;
+          fragment.appendChild(parent);
+
+          const separator = removeClonedIds(separatorTemplate.cloneNode(true));
+          separator.setAttribute('aria-hidden', 'true');
+          if (separator.tagName === 'IMG') separator.setAttribute('alt', '');
+          fragment.appendChild(separator);
+        });
+
+        current.setAttribute('aria-current', 'page');
+        fragment.appendChild(current);
+        wrapper.replaceChildren(fragment);
+        wrapper.setAttribute('role', 'navigation');
+        if (!wrapper.hasAttribute('aria-label')) {
+          wrapper.setAttribute('aria-label', 'Fil d’Ariane');
+        }
+        wrapper.dataset.rgBreadcrumbReady = 'true';
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initBreadcrumbs, { once: true });
+    } else {
+      initBreadcrumbs();
+    }
+  })();
+</script>
+
+<script>
+  window.Webflow = window.Webflow || [];
+  window.Webflow.push(function () {
+    // Connect each custom poster to its own native Webflow Video.
+    document.querySelectorAll('.video_content_media-wrapper').forEach(function (wrapper) {
+      const iframe = wrapper.querySelector('.video_content_player iframe.embedly-embed');
+      const poster = wrapper.querySelector('.video_content_poster');
+      const button = wrapper.querySelector('.video_content_play-button');
+
+      if (!iframe || !poster || !button) return;
+
+      const player = window.playerjs ? new window.playerjs.Player(iframe) : null;
+      let ready = false;
+      let playRequested = false;
+
+      if (player) {
+        // Start a queued request if the visitor clicked before the player was ready.
+        player.on('ready', function () {
+          ready = true;
+          if (playRequested) player.play();
+        });
+      }
+
+      poster.addEventListener('click', function () {
+        // Reveal the native controls and move keyboard focus out of the hidden poster.
+        poster.style.display = 'none';
+        iframe.focus();
+
+        playRequested = true;
+        if (ready) player.play();
+      });
+    });
+  });
+</script>
+
+<script>
+  window.Webflow = window.Webflow || [];
+  window.Webflow.push(function () {
+    'use strict';
+
+    // All wrappers, icons, messages, and styles are authored in Webflow Designer.
+    // This controller validates fields, switches their existing states, and
+    // brings the native success message into view after submission completes.
+    // Enable it on a native Form with data-form-validation="true".
+    // To match another input in the same form, add data-match-field="Source-ID"
+    // to the confirmation input. Its existing Designer error supplies the message.
+    const formSelector = 'form[data-form-validation="true"]';
+    let errorCounter = 0;
+
+    function uniqueErrorId() {
+      let id;
+      do {
+        id = 'rg-form-error-' + ++errorCounter;
+      } while (document.getElementById(id));
+      return id;
+    }
+
+    function ensureId(element, prefix) {
+      if (element.id) return element.id;
+      let id;
+      do {
+        id = prefix + ++errorCounter;
+      } while (document.getElementById(id));
+      element.id = id;
+      return id;
+    }
+
+    function isInvalid(control) {
+      if (!control.willValidate) return false;
+      if (!control.validity.valid) return true;
+
+      // Match Webflow's trimming of required text without changing the value,
+      // the native validation message, or any editor-authored content.
+      const textual = control.matches('input:not([type="checkbox"]):not([type="radio"]), textarea');
+      return Boolean(textual && control.required && control.value.trim() === '');
+    }
+
+    function watchSuccess(form) {
+      const block = form.closest('.w-form');
+      const message =
+        block &&
+        Array.from(block.children).find(function (child) {
+          return child.classList.contains('w-form-done');
+        });
+      if (!message) return;
+
+      function isComplete() {
+        return message.isConnected && !message.hidden && getComputedStyle(message).display !== 'none' && getComputedStyle(form).display === 'none';
+      }
+
+      // Observe Webflow's native result instead of treating a click or a valid
+      // submit event as success. Do not scroll for a result visible on page load.
+      let wasComplete = isComplete();
+      const observer = new MutationObserver(function () {
+        const complete = isComplete();
+        if (complete && !wasComplete) {
+          // Wait until Webflow has collapsed the form and layout can settle.
+          requestAnimationFrame(function () {
+            if (!isComplete()) return;
+            if (!message.hasAttribute('tabindex')) {
+              message.setAttribute('tabindex', '-1');
+            }
+            message.focus({ preventScroll: true });
+
+            const content = message.querySelector('.form_message-success') || message;
+            content.scrollIntoView({
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+              block: 'center',
+              inline: 'nearest',
+            });
+          });
+        }
+        wasComplete = complete;
+      });
+
+      // Native Webflow updates these elements in the same submission callback.
+      const options = { attributes: true, attributeFilter: ['style', 'class', 'hidden'] };
+      observer.observe(message, options);
+      observer.observe(form, options);
+    }
+
+    document.querySelectorAll(formSelector).forEach(function (form) {
+      if (form.dataset.formValidationReady === 'true') return;
+      const states = new Map();
+      const matchingFields = new Map();
+      let focusQueued = false;
+
+      form.querySelectorAll('input.form_input, select.form_input, textarea.form_input, input[type="checkbox"]').forEach(function (control) {
+        const field = control.closest('.form_field-wrapper, .form_consent-wrapper');
+        const error = field && field.querySelector('.form_field-error');
+
+        // A field without an authored error element keeps native browser feedback.
+        if (!error) return;
+
+        const checkbox = control.closest('.form_checkbox');
+        const visual = control.type === 'checkbox' ? checkbox && checkbox.querySelector('.form_checkbox-icon') : control;
+
+        if (!error.id) error.id = uniqueErrorId();
+        states.set(control, {
+          error: error,
+          icon: field.querySelector('.form_input-error-icon'),
+          visual: visual,
+          describedBy: control.getAttribute('aria-describedby') || '',
+          attempted: false,
+        });
+      });
+
+      // Resolve IDs within this form, so another form cannot become the source.
+      states.forEach(function (state, control) {
+        const sourceId = control.getAttribute('data-match-field');
+        if (!sourceId || !control.matches('input') || !state.error.textContent.trim()) return;
+        const source = Array.from(form.elements).find(function (candidate) {
+          return candidate.id === sourceId && candidate.matches('input');
+        });
+        if (!source || source === control) return;
+        matchingFields.set(control, { source: source, message: '' });
+      });
+
+      function syncMatches() {
+        matchingFields.forEach(function (match, control) {
+          // Do not overwrite a custom constraint owned by another enhancement.
+          if (control.validity.customError && (!match.message || (control.willValidate && control.validationMessage !== match.message))) return;
+          const value = control.value.trim();
+          const sourceValue = match.source.value.trim();
+          const mismatch = control.willValidate && !match.source.disabled && value !== '' && sourceValue !== '' && value !== sourceValue;
+          match.message = mismatch ? states.get(control).error.textContent.trim() : '';
+          control.setCustomValidity(match.message);
+        });
+      }
+
+      function render(control, invalid) {
+        const state = states.get(control);
+
+        // Authored error UI is reserved for Required controls. Optional controls
+        // keep their native format validation and browser feedback.
+        invalid = Boolean(control.required && invalid);
+
+        // These combo classes are styled entirely in Webflow Designer.
+        if (state.visual) state.visual.classList.toggle('is-error', invalid);
+        state.error.classList.toggle('is-visible', invalid);
+        if (state.icon) state.icon.classList.toggle('is-visible', invalid);
+
+        if (invalid) {
+          control.setAttribute('aria-invalid', 'true');
+          const ids = state.describedBy.split(/\s+/).filter(Boolean);
+          control.setAttribute('aria-describedby', Array.from(new Set(ids.concat(state.error.id))).join(' '));
+        } else {
+          control.removeAttribute('aria-invalid');
+          if (state.describedBy) control.setAttribute('aria-describedby', state.describedBy);
+          else control.removeAttribute('aria-describedby');
+        }
+
+        // Keep the visible select trigger in sync with the native field's error.
+        if (state.selectReady) {
+          const toggle = state.selectToggle;
+          toggle.classList.toggle('is-error', invalid);
+          const ids = (state.describedBy + ' ' + state.toggleDescribedBy).split(/\s+/).filter(Boolean);
+          if (invalid) {
+            toggle.setAttribute('aria-invalid', 'true');
+            ids.push(state.error.id);
+          } else {
+            toggle.removeAttribute('aria-invalid');
+          }
+          if (ids.length) {
+            toggle.setAttribute('aria-describedby', Array.from(new Set(ids)).join(' '));
+          } else {
+            toggle.removeAttribute('aria-describedby');
+          }
+        }
+      }
+
+      function validateAll() {
+        syncMatches();
+        let invalid = false;
+        states.forEach(function (state, control) {
+          state.attempted = true;
+          const fieldInvalid = isInvalid(control);
+          render(control, fieldInvalid);
+          invalid = invalid || fieldInvalid;
+        });
+        return invalid;
+      }
+
+      function focusFirstInvalid() {
+        if (focusQueued) return;
+        focusQueued = true;
+        requestAnimationFrame(function () {
+          focusQueued = false;
+          const first = Array.from(form.elements).find(isInvalid);
+          if (!first) return;
+          const state = states.get(first);
+          if (state && first.required) {
+            (state.selectReady ? state.selectToggle : first).focus();
+          } else first.reportValidity();
+        });
+      }
+
+      function watchCustomSelect(control, state) {
+        if (!control.matches('select')) return;
+        const dropdown = control.closest('.form_select[fs-selectcustom-element="dropdown"]');
+        if (!dropdown) return;
+        const toggle = dropdown.querySelector('.form_select-toggle');
+        const list = dropdown.querySelector('.form_select-list');
+        const value = dropdown.querySelector('.form_select-value');
+        const arrow = dropdown.querySelector('.form_select-arrow');
+        if (!toggle || !list || !value) return;
+
+        state.selectToggle = toggle;
+        state.toggleDescribedBy = toggle.getAttribute('aria-describedby') || '';
+
+        function refresh() {
+          const options = Array.from(list.querySelectorAll('[role="option"]'));
+          // Keep the native field visible until Finsweet has built the options.
+          if (!options.length) return;
+          if (!state.selectReady) {
+            state.selectReady = true;
+            control.classList.add('is-custom-select-source');
+            control.setAttribute('tabindex', '-1');
+            control.setAttribute('aria-hidden', 'true');
+
+            // Label the visible button with both the field name and its value.
+            const labels = Array.from(control.labels || []).map(function (label) {
+              return ensureId(label, 'rg-form-label-');
+            });
+            labels.push(ensureId(value, 'rg-form-select-value-'));
+            toggle.setAttribute('aria-labelledby', labels.join(' '));
+            control.addEventListener('focus', function () {
+              toggle.focus();
+            });
+            control.addEventListener('click', function (event) {
+              event.preventDefault();
+              event.stopPropagation();
+              toggle.focus();
+            });
+            render(control, state.attempted && isInvalid(control));
+          }
+
+          // Selected backgrounds and check images are authored in Designer.
+          options.forEach(function (option) {
+            const selected = option.getAttribute('aria-selected') === 'true';
+            option.classList.toggle('is-selected', selected);
+            const check = option.querySelector('.form_select-check');
+            if (check) check.classList.toggle('is-selected', selected);
+          });
+        }
+
+        const observer = new MutationObserver(refresh);
+        observer.observe(list, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['aria-selected'],
+        });
+        refresh();
+
+        if (arrow) {
+          function updateArrow() {
+            arrow.classList.toggle('is-open', toggle.getAttribute('aria-expanded') === 'true');
+          }
+          const arrowObserver = new MutationObserver(updateArrow);
+          arrowObserver.observe(toggle, { attributes: true, attributeFilter: ['aria-expanded'] });
+          updateArrow();
+        }
+      }
+
+      syncMatches();
+      states.forEach(function (state, control) {
+        render(control, false);
+        watchCustomSelect(control, state);
+      });
+
+      // Invalid events do not bubble. Cancel only the tooltip of configured fields;
+      // native validation still blocks the submission.
+      form.addEventListener(
+        'invalid',
+        function (event) {
+          validateAll();
+          if (!states.has(event.target) || !event.target.required) return;
+          event.preventDefault();
+          focusFirstInvalid();
+        },
+        true,
+      );
+
+      function update(event) {
+        syncMatches();
+        const state = states.get(event.target);
+        if (state && state.attempted) {
+          render(event.target, isInvalid(event.target));
+        }
+        // Changing the first email also rechecks an attempted confirmation.
+        matchingFields.forEach(function (match, control) {
+          if (match.source === event.target && states.get(control).attempted) {
+            render(control, isInvalid(control));
+          }
+        });
+      }
+      form.addEventListener('input', update);
+      form.addEventListener('change', update);
+
+      // Refresh before the browser's own interactive validation, including values
+      // supplied by autofill or code without input/change events.
+      form.addEventListener(
+        'click',
+        function (event) {
+          const submitter = event.target instanceof Element && event.target.closest('button, input');
+          if (submitter && submitter.form === form && (submitter.type === 'submit' || submitter.type === 'image')) syncMatches();
+        },
+        true,
+      );
+      form.addEventListener(
+        'keydown',
+        function (event) {
+          if (event.key === 'Enter') syncMatches();
+        },
+        true,
+      );
+
+      // Capture runs before Webflow's delegated submit handler.
+      form.addEventListener(
+        'submit',
+        function (event) {
+          syncMatches();
+          const nativeValid = form.checkValidity();
+          const invalid = validateAll();
+          if (!nativeValid || invalid) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            focusFirstInvalid();
+          }
+          // Valid submissions continue to Webflow. Success and Error stay native.
+        },
+        true,
+      );
+
+      form.addEventListener('reset', function (event) {
+        setTimeout(function () {
+          if (event.defaultPrevented) return;
+          syncMatches();
+          states.forEach(function (state, control) {
+            state.attempted = false;
+            render(control, false);
+            // Native reset does not emit change; notify Finsweet to reset its UI.
+            if (state.selectReady) control.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+        }, 0);
+      });
+
+      watchSuccess(form);
+      form.dataset.formValidationReady = 'true';
+    });
+  });
+</script>
+
+<script>
+  (function () {
+    'use strict';
+
+    // Enhance existing native fields only. Labels, Required settings, error
+    // messages, icons, success handling, and submission stay in Webflow.
+    // Enable on a native Phone input with data-phone-input="true" inside a
+    // form that already uses data-form-validation="true".
+    const selector = 'form[data-form-validation="true"] input.form_input[type="tel"][data-phone-input="true"]';
+    const cdn = 'https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.7/dist/';
+    const records = new Map();
+    const pending = new Map();
+    let dependencies;
+
+    // Repeated embeds or init calls must not wrap a field twice.
+    if (window.RGPhoneFields) {
+      window.Webflow = window.Webflow || [];
+      window.Webflow.push(function () {
+        window.RGPhoneFields.init();
+      });
+      return;
+    }
+
+    function fieldsWithin(root) {
+      const fields = Array.from(root.querySelectorAll(selector));
+      if (root.matches && root.matches(selector)) fields.unshift(root);
+      return fields;
+    }
+
+    function cssReady() {
+      const link = document.getElementById('rg-phone-library-css');
+      if (!link) return Promise.reject(new Error('The RG phone Head code is missing.'));
+      if (link.sheet) return Promise.resolve();
+      return new Promise(function (resolve, reject) {
+        const timer = setTimeout(function () {
+          finish(false);
+        }, 10000);
+        function finish(loaded) {
+          clearTimeout(timer);
+          link.removeEventListener('load', onLoad);
+          link.removeEventListener('error', onError);
+          if (loaded) resolve();
+          else reject(new Error('The telephone stylesheet could not be loaded.'));
+        }
+        function onLoad() {
+          finish(true);
+        }
+        function onError() {
+          finish(false);
+        }
+        link.addEventListener('load', onLoad);
+        link.addEventListener('error', onError);
+      });
+    }
+
+    function loadDependencies() {
+      if (!dependencies) {
+        // No input or validation state is changed while dependencies are loading.
+        // If the CDN is unavailable, the original native Phone field still works.
+        dependencies = Promise.all([import(cdn + 'js/intlTelInput.mjs'), import(cdn + 'js/utils.js'), import(cdn + 'js/locale/fr.js'), cssReady()])
+          .then(async function (modules) {
+            const library = modules[0].default;
+            await library.attachUtils(function () {
+              return Promise.resolve(modules[1]);
+            });
+            return { library: library, utils: modules[1], french: modules[2].default };
+          })
+          .catch(function (error) {
+            dependencies = undefined;
+            throw error;
+          });
+      }
+      return dependencies;
+    }
+
+    function countryOrder(library) {
+      const names = new Intl.DisplayNames(['fr-CH'], { type: 'region' });
+      const countries = library.getAllCountries().map(function (country) {
+        return country.iso2;
+      });
+      const rest = countries.filter(function (iso2) {
+        return iso2 !== 'ch';
+      });
+      rest.sort(function (a, b) {
+        return names.of(a.toUpperCase()).localeCompare(names.of(b.toUpperCase()), 'fr-CH');
+      });
+      return ['ch'].concat(rest);
+    }
+
+    async function enhance(input, job) {
+      const form = input.form;
+      const field = input.closest('.form_field-wrapper');
+      const error = field && field.querySelector('.form_field-error');
+      if (!form || !error || !error.textContent.trim()) {
+        throw new Error('Add the telephone error message in Webflow Designer before enabling this field.');
+      }
+
+      const loaded = await loadDependencies();
+      if (job.cancelled || !input.isConnected) return;
+      if (loaded.library.getInstance(input)) return;
+
+      const originalMessage = input.validity.customError ? input.validationMessage : '';
+      const inputValue = input.value;
+      const savedStyle = input.getAttribute('style');
+      let instance;
+      let active = true;
+      let observer;
+      const cleanups = [];
+      const baseName = input.name || input.id || 'Phone';
+      const internationalName = baseName + '-International';
+      const countryName = baseName + '-Country';
+
+      function listen(target, type, handler, capture) {
+        target.addEventListener(type, handler, capture);
+        cleanups.push(function () {
+          target.removeEventListener(type, handler, capture);
+        });
+      }
+
+      function notify() {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      function syncValidity() {
+        if (!active) return;
+        // Empty input stays a native Required check. A non-empty number uses
+        // country-aware length validation, as in the Appointment form. No strict
+        // digit-pattern validator or typing-length cap is introduced.
+        const invalid = input.value.trim() !== '' && !instance.isValidNumber();
+        input.setCustomValidity(invalid ? error.textContent.trim() : '');
+      }
+
+      function destroy(restoreValue) {
+        if (!active) return;
+        active = false;
+        cleanups.forEach(function (cleanup) {
+          cleanup();
+        });
+        if (observer) observer.disconnect();
+        if (instance) instance.destroy();
+        input.setCustomValidity(originalMessage);
+        if (savedStyle === null) input.removeAttribute('style');
+        else input.setAttribute('style', savedStyle);
+        if (restoreValue) input.value = inputValue;
+        delete input.dataset.phoneReady;
+        records.delete(input);
+        notify();
+      }
+
+      try {
+        instance = loaded.library(input, {
+          initialCountry: 'ch',
+          countryOrder: countryOrder(loaded.library),
+          countryNameLocale: 'fr-CH',
+          uiTranslations: loaded.french,
+          countrySearch: true,
+          countrySelectorMode: 'DROPDOWN',
+          matchDropdownWidth: true,
+          // Keep the generated search control outside the native Form so Webflow
+          // cannot accidentally include it in submission data as an unnamed field.
+          dropdownParent: document.body,
+          separateDialCode: true,
+          showFlags: true,
+          numberDisplayFormat: 'INTERNATIONAL',
+          placeholderNumberPolicy: 'OFF',
+          strictMode: false,
+          // Match Appointment's possible-number policy without restricting types.
+          allowedNumberTypes: null,
+          loadUtils: function () {
+            return Promise.resolve(loaded.utils);
+          },
+          hiddenInputs: function () {
+            return { phone: internationalName, country: countryName };
+          },
+          classNames: {
+            container: 'form_phone',
+            input: 'form_phone-input',
+            selectedCountry: 'form_phone-country-toggle',
+            selectedCountryPrimary: 'form_phone-country-primary',
+            selectedDialCode: 'form_phone-dial-code',
+            arrow: 'form_phone-arrow',
+            countrySelectorContainer: 'form_phone-popup',
+            countrySelector: 'form_phone-country-panel',
+            searchWrapper: 'form_phone-search-wrapper',
+            searchInput: 'form_phone-search',
+            countryList: 'form_phone-country-list',
+            countryListItem: 'form_phone-country-option',
+            countryName: 'form_phone-country-name',
+            countryCheck: 'form_phone-country-check',
+            noResults: 'form_phone-no-results',
+          },
+        });
+        await instance.promise;
+        if (job.cancelled || !input.isConnected) {
+          destroy(false);
+          return;
+        }
+
+        // Input listeners run before the existing validator's delegated listeners.
+        // The browser's native validity API is the bridge between the two scripts.
+        listen(input, 'input', syncValidity);
+        listen(input, 'change', syncValidity);
+        listen(input, 'countrychange', function () {
+          syncValidity();
+          notify();
+        });
+
+        listen(
+          form,
+          'submit',
+          function (event) {
+            syncValidity();
+            if (input.willValidate && !input.validity.valid) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              // Triggers the existing authored-error controller, or the browser's
+              // fallback if this control has not been configured for custom feedback.
+              input.reportValidity();
+            }
+            // The library fills Phone-International (E.164) and Phone-Country before
+            // Webflow's document-level handler collects the form data.
+          },
+          true,
+        );
+
+        listen(form, 'reset', function (event) {
+          setTimeout(function () {
+            if (!active || event.defaultPrevented) return;
+            const value = input.value;
+            instance.closeCountrySelector();
+            instance.setSelectedCountry('ch');
+            instance.setNumber(value);
+            [internationalName, countryName].forEach(function (name) {
+              const hidden = Array.from(form.elements).find(function (control) {
+                return control.type === 'hidden' && control.name === name;
+              });
+              if (hidden) hidden.value = '';
+            });
+            syncValidity();
+            notify();
+          }, 0);
+        });
+
+        const toggle = input.closest('.form_phone').querySelector('.form_phone-country-toggle');
+        let disabled = input.disabled;
+        let readonly = input.readOnly;
+        function syncAccessibility() {
+          ['aria-invalid', 'aria-describedby'].forEach(function (name) {
+            const value = input.getAttribute(name);
+            if (value === null) toggle.removeAttribute(name);
+            else toggle.setAttribute(name, value);
+          });
+          if (input.disabled !== disabled) {
+            disabled = input.disabled;
+            instance.setDisabled(disabled);
+          }
+          if (input.readOnly !== readonly) {
+            readonly = input.readOnly;
+            instance.setReadonly(readonly);
+          }
+        }
+        observer = new MutationObserver(syncAccessibility);
+        observer.observe(input, {
+          attributes: true,
+          attributeFilter: ['aria-invalid', 'aria-describedby', 'disabled', 'readonly'],
+        });
+
+        syncValidity();
+        syncAccessibility();
+        records.set(input, { destroy: destroy });
+        input.dataset.phoneReady = 'true';
+        notify();
+      } catch (error) {
+        destroy(true);
+        throw error;
+      }
+    }
+
+    const api = {
+      init: function (root) {
+        root = root || document;
+        const jobs = fieldsWithin(root).map(function (input) {
+          if (records.has(input)) return Promise.resolve();
+          if (pending.has(input)) return pending.get(input).promise;
+          const job = { cancelled: false };
+          pending.set(input, job);
+          job.promise = enhance(input, job)
+            .catch(function (error) {
+              console.warn('RG phone field: keeping the native telephone input.', error);
+            })
+            .finally(function () {
+              if (pending.get(input) === job) pending.delete(input);
+            });
+          return job.promise;
+        });
+        return Promise.all(jobs);
+      },
+      destroy: function (root) {
+        root = root || document;
+        pending.forEach(function (job, input) {
+          if (root === input || root.contains(input)) job.cancelled = true;
+        });
+        records.forEach(function (record, input) {
+          if (root === input || root.contains(input)) record.destroy(false);
+        });
+      },
+    };
+
+    window.RGPhoneFields = api;
+    window.Webflow = window.Webflow || [];
+    window.Webflow.push(function () {
+      api.init();
+    });
+  })();
+</script>
+
+<script>
+  (function () {
+    'use strict';
+
+    // Native address-country selects with existing Webflow/Finsweet styling.
+    // Add data-country-select="true" to the native select, keeping its empty
+    // placeholder option in Designer. No network request is needed at runtime.
+    if (window.RGCountryFields) {
+      window.Webflow = window.Webflow || [];
+      window.Webflow.push(function () {
+        window.RGCountryFields.init();
+      });
+      return;
+    }
+
+    // French labels: i18n-iso-countries 7.14.0 (MIT; license below).
+    const countries = [
+      ['AF', 'Afghanistan'],
+      ['AL', 'Albanie'],
+      ['DZ', 'Algérie'],
+      ['AS', 'Samoa américaines'],
+      ['AD', 'Andorre'],
+      ['AO', 'Angola'],
+      ['AI', 'Anguilla'],
+      ['AQ', 'Antarctique'],
+      ['AG', 'Antigua-et-Barbuda'],
+      ['AR', 'Argentine'],
+      ['AM', 'Arménie'],
+      ['AW', 'Aruba'],
+      ['AU', 'Australie'],
+      ['AT', 'Autriche'],
+      ['AZ', 'Azerbaïdjan'],
+      ['BS', 'Bahamas'],
+      ['BH', 'Bahreïn'],
+      ['BD', 'Bangladesh'],
+      ['BB', 'Barbade'],
+      ['BY', 'Biélorussie'],
+      ['BE', 'Belgique'],
+      ['BZ', 'Belize'],
+      ['BJ', 'Bénin'],
+      ['BM', 'Bermudes'],
+      ['BT', 'Bhoutan'],
+      ['BO', 'Bolivie'],
+      ['BA', 'Bosnie-Herzégovine'],
+      ['BW', 'Botswana'],
+      ['BV', 'Île Bouvet'],
+      ['BR', 'Brésil'],
+      ['IO', 'Océan Indien Britannique'],
+      ['BN', 'Brunei Darussalam'],
+      ['BG', 'Bulgarie'],
+      ['BF', 'Burkina Faso'],
+      ['BI', 'Burundi'],
+      ['KH', 'Cambodge'],
+      ['CM', 'Cameroun'],
+      ['CA', 'Canada'],
+      ['CV', 'Cap-Vert'],
+      ['KY', 'Îles Caïmans'],
+      ['CF', 'République Centrafricaine'],
+      ['TD', 'Tchad'],
+      ['CL', 'Chili'],
+      ['CN', 'Chine'],
+      ['CX', 'Île Christmas'],
+      ['CC', 'Îles Cocos'],
+      ['CO', 'Colombie'],
+      ['KM', 'Comores'],
+      ['CG', 'République du Congo'],
+      ['CD', 'République démocratique du Congo'],
+      ['CK', 'Îles Cook'],
+      ['CR', 'Costa Rica'],
+      ['CI', "Côte-d'Ivoire"],
+      ['HR', 'Croatie'],
+      ['CU', 'Cuba'],
+      ['CY', 'Chypre'],
+      ['CZ', 'République Tchèque'],
+      ['DK', 'Danemark'],
+      ['DJ', 'Djibouti'],
+      ['DM', 'Dominique'],
+      ['DO', 'République Dominicaine'],
+      ['EC', 'Équateur'],
+      ['EG', 'Égypte'],
+      ['SV', 'El Salvador'],
+      ['GQ', 'Guinée équatoriale'],
+      ['ER', 'Érythrée'],
+      ['EE', 'Estonie'],
+      ['ET', 'Éthiopie'],
+      ['FK', 'Îles Malouines'],
+      ['FO', 'Îles Féroé'],
+      ['FJ', 'Fidji'],
+      ['FI', 'Finlande'],
+      ['FR', 'France'],
+      ['GF', 'Guyane française'],
+      ['PF', 'Polynésie française'],
+      ['TF', 'Terres australes françaises'],
+      ['GA', 'Gabon'],
+      ['GM', 'Gambie'],
+      ['GE', 'Géorgie'],
+      ['DE', 'Allemagne'],
+      ['GH', 'Ghana'],
+      ['GI', 'Gibraltar'],
+      ['GR', 'Grèce'],
+      ['GL', 'Groenland'],
+      ['GD', 'Grenade'],
+      ['GP', 'Guadeloupe'],
+      ['GU', 'Guam'],
+      ['GT', 'Guatemala'],
+      ['GN', 'Guinée'],
+      ['GW', 'Guinée-Bissau'],
+      ['GY', 'Guyana'],
+      ['HT', 'Haïti'],
+      ['HM', 'Îles Heard-et-MacDonald'],
+      ['VA', 'Saint-Siège (Vatican)'],
+      ['HN', 'Honduras'],
+      ['HK', 'Hong Kong'],
+      ['HU', 'Hongrie'],
+      ['IS', 'Islande'],
+      ['IN', 'Inde'],
+      ['ID', 'Indonésie'],
+      ['IR', 'Iran'],
+      ['IQ', 'Irak'],
+      ['IE', 'Irlande'],
+      ['IL', 'Israël'],
+      ['IT', 'Italie'],
+      ['JM', 'Jamaïque'],
+      ['JP', 'Japon'],
+      ['JO', 'Jordanie'],
+      ['KZ', 'Kazakhstan'],
+      ['KE', 'Kenya'],
+      ['KI', 'Kiribati'],
+      ['KP', 'Corée du Nord'],
+      ['KR', 'Corée du Sud'],
+      ['KW', 'Koweït'],
+      ['KG', 'Kirghizistan'],
+      ['LA', 'Laos'],
+      ['LV', 'Lettonie'],
+      ['LB', 'Liban'],
+      ['LS', 'Lesotho'],
+      ['LR', 'Libéria'],
+      ['LY', 'Libye'],
+      ['LI', 'Liechtenstein'],
+      ['LT', 'Lituanie'],
+      ['LU', 'Luxembourg'],
+      ['MO', 'Macao'],
+      ['MK', 'Macédoine du Nord'],
+      ['MG', 'Madagascar'],
+      ['MW', 'Malawi'],
+      ['MY', 'Malaisie'],
+      ['MV', 'Maldives'],
+      ['ML', 'Mali'],
+      ['MT', 'Malte'],
+      ['MH', 'Îles Marshall'],
+      ['MQ', 'Martinique'],
+      ['MR', 'Mauritanie'],
+      ['MU', 'Maurice'],
+      ['YT', 'Mayotte'],
+      ['MX', 'Mexique'],
+      ['FM', 'Micronésie'],
+      ['MD', 'Moldavie'],
+      ['MC', 'Monaco'],
+      ['MN', 'Mongolie'],
+      ['MS', 'Montserrat'],
+      ['MA', 'Maroc'],
+      ['MZ', 'Mozambique'],
+      ['MM', 'Myanmar'],
+      ['NA', 'Namibie'],
+      ['NR', 'Nauru'],
+      ['NP', 'Népal'],
+      ['NL', 'Pays-Bas'],
+      ['NC', 'Nouvelle-Calédonie'],
+      ['NZ', 'Nouvelle-Zélande'],
+      ['NI', 'Nicaragua'],
+      ['NE', 'Niger'],
+      ['NG', 'Nigéria'],
+      ['NU', 'Niué'],
+      ['NF', 'Île Norfolk'],
+      ['MP', 'Îles Mariannes du Nord'],
+      ['NO', 'Norvège'],
+      ['OM', 'Oman'],
+      ['PK', 'Pakistan'],
+      ['PW', 'Palaos'],
+      ['PS', 'Palestine'],
+      ['PA', 'Panama'],
+      ['PG', 'Papouasie-Nouvelle-Guinée'],
+      ['PY', 'Paraguay'],
+      ['PE', 'Pérou'],
+      ['PH', 'Philippines'],
+      ['PN', 'Îles Pitcairn'],
+      ['PL', 'Pologne'],
+      ['PT', 'Portugal'],
+      ['PR', 'Porto Rico'],
+      ['QA', 'Qatar'],
+      ['RE', 'Réunion'],
+      ['RO', 'Roumanie'],
+      ['RU', 'Russie'],
+      ['RW', 'Rwanda'],
+      ['SH', 'Sainte-Hélène'],
+      ['KN', 'Saint-Christophe-et-Niévès'],
+      ['LC', 'Sainte-Lucie'],
+      ['PM', 'Saint-Pierre-et-Miquelon'],
+      ['VC', 'Saint-Vincent-et-les-Grenadines'],
+      ['WS', 'Samoa'],
+      ['SM', 'Saint-Marin'],
+      ['ST', 'São Tomé-et-Principe'],
+      ['SA', 'Arabie Saoudite'],
+      ['SN', 'Sénégal'],
+      ['SC', 'Seychelles'],
+      ['SL', 'Sierra Leone'],
+      ['SG', 'Singapour'],
+      ['SK', 'Slovaquie'],
+      ['SI', 'Slovénie'],
+      ['SB', 'Îles Salomon'],
+      ['SO', 'Somalie'],
+      ['ZA', 'Afrique du Sud'],
+      ['GS', 'Géorgie du Sud-et-les Îles Sandwich du Sud'],
+      ['ES', 'Espagne'],
+      ['LK', 'Sri Lanka'],
+      ['SD', 'Soudan'],
+      ['SR', 'Suriname'],
+      ['SJ', 'Svalbard et Île Jan Mayen'],
+      ['SZ', "Royaume d'Eswatini"],
+      ['SE', 'Suède'],
+      ['CH', 'Suisse'],
+      ['SY', 'Syrie'],
+      ['TW', 'Taïwan'],
+      ['TJ', 'Tadjikistan'],
+      ['TZ', 'République unie de Tanzanie'],
+      ['TH', 'Thaïlande'],
+      ['TL', 'Timor-Leste'],
+      ['TG', 'Togo'],
+      ['TK', 'Tokelau'],
+      ['TO', 'Tonga'],
+      ['TT', 'Trinité-et-Tobago'],
+      ['TN', 'Tunisie'],
+      ['TR', 'Turquie'],
+      ['TM', 'Turkménistan'],
+      ['TC', 'Îles Turques-et-Caïques'],
+      ['TV', 'Tuvalu'],
+      ['UG', 'Ouganda'],
+      ['UA', 'Ukraine'],
+      ['AE', 'Émirats Arabes Unis'],
+      ['GB', 'Royaume-Uni'],
+      ['US', "États-Unis d'Amérique"],
+      ['UM', 'Îles mineures éloignées des États-Unis'],
+      ['UY', 'Uruguay'],
+      ['UZ', 'Ouzbékistan'],
+      ['VU', 'Vanuatu'],
+      ['VE', 'Venezuela'],
+      ['VN', 'Vietnam'],
+      ['VG', 'Îles vierges britanniques'],
+      ['VI', 'Îles vierges américaines'],
+      ['WF', 'Wallis-et-Futuna'],
+      ['EH', 'Sahara occidental'],
+      ['YE', 'Yémen'],
+      ['ZM', 'Zambie'],
+      ['ZW', 'Zimbabwe'],
+      ['AX', 'Åland'],
+      ['BQ', 'Bonaire, Saint-Eustache et Saba'],
+      ['CW', 'Curaçao'],
+      ['GG', 'Guernesey'],
+      ['IM', 'Île de Man'],
+      ['JE', 'Jersey'],
+      ['ME', 'Monténégro'],
+      ['BL', 'Saint-Barthélemy'],
+      ['MF', 'Saint-Martin (partie française)'],
+      ['RS', 'Serbie'],
+      ['SX', 'Saint-Martin (partie néerlandaise)'],
+      ['SS', 'Soudan du Sud'],
+      ['XK', 'Kosovo'],
+    ];
+    const collator = new Intl.Collator('fr-CH', { sensitivity: 'base' });
+    countries.sort(function (a, b) {
+      return collator.compare(a[1], b[1]);
+    });
+    const codes = new Set(
+      countries.map(function (country) {
+        return country[0];
+      }),
+    );
+    const ready = new WeakSet();
+    const selector = 'form[data-form-validation="true"] select[data-country-select="true"]';
+
+    function populate(select) {
+      if (ready.has(select) || select.multiple) return 0;
+      const options = Array.from(select.options);
+      const placeholder = options.find(function (option) {
+        return option.value === '';
+      });
+      // Keep editor-authored content when the required placeholder is absent or
+      // an existing selected value cannot be represented by this country list.
+      if (!placeholder || (select.value && !codes.has(select.value))) return 0;
+
+      const selected = select.value;
+      const defaults = new Set(
+        options
+          .filter(function (option) {
+            return option.defaultSelected;
+          })
+          .map(function (option) {
+            return option.value;
+          }),
+      );
+      const fragment = select.ownerDocument.createDocumentFragment();
+      fragment.appendChild(placeholder.cloneNode(true));
+      countries.forEach(function (country) {
+        const option = select.ownerDocument.createElement('option');
+        option.value = country[0];
+        option.textContent = country[1];
+        option.defaultSelected = defaults.has(country[0]);
+        fragment.appendChild(option);
+      });
+
+      select.replaceChildren(fragment);
+      select.value = selected;
+      ready.add(select);
+      // Finsweet v2 observes option additions/removals and rebuilds its own list.
+      // This event also synchronizes existing validation and selected labels.
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      return 1;
+    }
+
+    window.RGCountryFields = {
+      init: function (root) {
+        root = root || document;
+        const fields = Array.from(root.querySelectorAll(selector));
+        if (root.matches && root.matches(selector)) fields.unshift(root);
+        return fields.reduce(function (count, select) {
+          return count + populate(select);
+        }, 0);
+      },
+    };
+
+    window.Webflow = window.Webflow || [];
+    window.Webflow.push(function () {
+      window.RGCountryFields.init();
+    });
+  })();
+
+  /*
+French country-name data from i18n-iso-countries 7.14.0:
+https://github.com/michaelwittig/node-i18n-iso-countries
+
+The MIT License (MIT)
+
+Copyright (c) 2016 widdix GmbH
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+*/
+</script>
+
+<script>
+  (function () {
+    'use strict';
+
+    const selector = 'form input[data-placeholder], form textarea[data-placeholder], form select[data-placeholder]';
+    const textTypes = new Set(['text', 'email', 'tel', 'search', 'url', 'password']);
+
+    function apply(field) {
+      const text = field.getAttribute('data-placeholder');
+      if (text === null) return;
+
+      if (field.tagName === 'TEXTAREA' || (field.tagName === 'INPUT' && textTypes.has(field.type))) {
+        if (field.getAttribute('placeholder') !== text) {
+          field.setAttribute('placeholder', text);
+        }
+      } else if (field.tagName === 'SELECT' && !field.multiple) {
+        // A select's placeholder is its existing empty-value option.
+        // Updating its text preserves values, selection, and native validation.
+        // Finsweet Select Custom observes option changes and rebuilds its UI.
+        const option = Array.from(field.options).find(function (item) {
+          return item.value === '';
+        });
+        if (option && option.textContent !== text) option.textContent = text;
+      }
+    }
+
+    function init(root) {
+      root = root || document;
+      if (root.matches && root.matches(selector)) apply(root);
+      root.querySelectorAll(selector).forEach(apply);
+    }
+
+    if (!window.RGFormPlaceholders) {
+      window.RGFormPlaceholders = { init: init };
+    }
+
+    function ready() {
+      window.RGFormPlaceholders.init();
+    }
+    window.Webflow = window.Webflow || [];
+    window.Webflow.push(ready);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ready, { once: true });
+    } else {
+      ready();
+    }
+  })();
+</script>
+<script defer src="https://cdn.jsdelivr.net/gh/perbalu/rg-webflow-custom-code@1.2.0/richtext/rg-richtext.js"></script>
